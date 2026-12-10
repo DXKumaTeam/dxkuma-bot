@@ -126,3 +126,27 @@ def test_sheet_payloads_match_schema() -> None:
             song, 0, stats, [_normalized()], utage=False
         )
     )
+
+
+@pytest.mark.xfail(
+    strict=False,
+    reason="openapi 仍把 RecordCardData.extraInfo 声明为 integer；模板按小数展示",
+)
+def test_extra_info_decimal_until_schema_widened() -> None:
+    card = maimai_data.record_card(_normalized(), ["std_dev"], 1)
+    card["extraInfo"] = 0.63
+    data = {
+        "user": _user(),
+        "records": [card],
+        "pageNumber": 1,
+        "totalPages": 1,
+        "rankCounts": [0] * 7,
+        "comboCounts": [0] * 7,
+        "totalCount": 1,
+        "startIndex": 0,
+        "tags": ["std_dev"],
+        "version": "Ver.DX",
+        "now": "2026/12/10 12:00+0800",
+        "condition": "",
+    }
+    _validator("ListPageData").validate(data)

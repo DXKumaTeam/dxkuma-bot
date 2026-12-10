@@ -27,7 +27,9 @@ Lemonkuma 是同级 Prober（非上游包装）。bot 以 OAuth 机密客户端�
 - `GET /players/{subject_ref}/records/all`（科技检测）
 - `GET /players/{subject_ref}/records/{song_id}`
 
-DTO 使用 Lemonkuma `Common` 模型（User/Record/Song/Chart/Notes，含 `mayMasked`）。掩码规则在服务端：被掩码时返回 `MASKED`；`allow_other` 由 Lemonkuma 拥有，bot 不传。
+DTO 使用 Lemonkuma `Common` 模型（User/Record/Song/Chart/Notes，含 `mayMasked`）。掩码规则在服务端：被掩码时返回 `MASKED`；`allow_other` 仍取 bot 本地配置（与旧行为一致）。
+
+实现状态（2026-12-10）：上述玩家端点尚无 controller；bot 侧按 `Common` 假设实现，并在归一化层同时容忍扁平 LXNS/DF 记录，接口落地后以真实 DTO 校准。`/records/{song_id}` 缺 `song_type`：SD/DX 同号时客户端按移位/原始 id 依次重试，仍存在服务端歧义。
 
 ## 错误
 

@@ -56,6 +56,11 @@
 - 稳定图（menu-poster、setting-picker）内存缓存 10 分钟；动态图不缓存。
 - 动画（B50 动态帧）失败按静帧端点再试一次。
 
+## 已知契约差异（渲染器待改）
+
+- `RecordCardData.extraInfo` 在 openapi 中声明为 `integer`，但 `RecordCard.svelte` 用 `fmt(...,2)` 展示 fit 原等级差与标准差，bot 会发送小数；请把 schema 放宽为 `number`，否则严格校验会 400。
+- 新增九端点尚未进入 openapi；`check-report` 落地前 `科技含量` 恒走 markdown 摘要。
+
 ## 场景能力
 
 - 群内 Card 发送未实机验证：video 群内默认 markdown+链接键，smoke 通过后开关切 card。
