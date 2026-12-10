@@ -18,4 +18,6 @@ uv run python scripts/migrate_legacy/migrate.py --dry-run
 uv run python scripts/migrate_legacy/migrate.py
 ```
 
-dry-run 不写库，只统计；正式运行要求目标库为空（`--allow-nonempty` 可覆盖）。
+dry-run 不写库，只统计；正式运行要求目标库为空（`--allow-nonempty` 可覆盖）。Postgres 会在结尾用 `setval` 把显式主键的序列推到 `max(id)`；SQLite 演练库跳过该步。
+
+已用 SQLite 构造旧库做过一次 dry-run + 正式演练：qq_api→qqapi、群哈希映射、Fernet 重加密、subject_ref/label 与 wordle/机厅映射均验证通过。

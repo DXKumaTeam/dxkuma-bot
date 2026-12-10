@@ -33,6 +33,40 @@ async def execute(engine, sql: str, rows: list[dict]) -> None:
         await conn.execute(text(sql), rows)
 
 
+SEQ_TABLES = (
+    "users",
+    "groups",
+    "arcade_aliases",
+    "arcade_bindings",
+    "gallery_messages",
+    "ranking_records",
+    "song_aliases",
+    "behavior_logs",
+    "gallery_poll",
+    "star_actions",
+    "wordle_game_contents",
+    "wordle_opened_chars",
+    "wordle_tips",
+    "wordle_parts",
+    "wordle_scores",
+    "wordle_times",
+)
+
+
+async def reset_sequences(engine) -> None:
+    """显式写入主键后把序列推到 max(id)，避免上线后新插入撞号。"""
+    if engine.dialect.name != "postgresql":
+        return
+    async with engine.begin() as conn:
+        for table in SEQ_TABLES:
+            await conn.execute(
+                text(
+                    f"SELECT setval(pg_get_serial_sequence('{table}', 'id'),"
+                    f" COALESCE((SELECT MAX(id) FROM {table}), 1))"
+                )
+            )
+
+
 async def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--dry-run", action="store_true")
@@ -330,7 +364,7 @@ async def main() -> None:
         r
         for r in await fetch(
             old,
-            "SELECT id, group_id, index, title, song_id, is_correct, pic_count,"
+            "SELECT id, group_id, \"index\", title, song_id, is_correct, pic_count,"
             " aud_count, opc_count FROM wordle_game_contents",
         )
         if r["group_id"] in keep
@@ -338,7 +372,7 @@ async def main() -> None:
     if not args.dry_run:
         await execute(
             new,
-            "INSERT INTO wordle_game_contents (id, group_id, index, title, song_id,"
+            "INSERT INTO wordle_game_contents (id, group_id, \"index\", title, song_id,"
             " is_correct, pic_count, aud_count, opc_count) VALUES (:id, :group_id,"
             " :index, :title, :song_id, :is_correct, :pic_count, :aud_count,"
             " :opc_count) ON CONFLICT DO NOTHING",
@@ -368,6 +402,9 @@ async def main() -> None:
                 rows,
             )
         stats[table] += len(rows)
+
+    if not args.dry_run:
+        await reset_sequences(new)
 
     print("dry-run" if args.dry_run else "migrated")
     for key, value in sorted(stats.items()):
