@@ -62,6 +62,7 @@ class Entry:
     bypass_prefix: bool = False
     admin: bool = False
     panel: bool = False
+    panel_text: str = ""
     description: str = ""
     trailing_error: str = "命令后面这部分迪拉熊看不懂呢，要不要检查一下格式mai~"
 

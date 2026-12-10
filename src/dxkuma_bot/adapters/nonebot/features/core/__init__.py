@@ -36,6 +36,7 @@ def _register_root_pages() -> None:
             scenes=frozenset({Scene.C2C}),
             buttons=(
                 Button(action="open", label="成绩工具", args={"page": "page.maimai"}),
+                Button(action="enter", label="绑定", enter_text="绑定"),
                 Button(action="open", label="设置", args={"page": "page.settings"}),
                 Button(action="open", label="信息", args={"page": "page.info"}),
             ),

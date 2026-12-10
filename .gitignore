@@ -16,3 +16,4 @@ bootstrap_token.txt
 cache/
 resources/gallery/
 *.log
+*.db

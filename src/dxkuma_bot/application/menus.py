@@ -52,6 +52,8 @@ def buttons_for(ctx: Ctx, page: MenuPage) -> list[list]:
 
 
 async def open_page(ctx: Ctx, page_id: str) -> None:
+    if ctx.scene == "c2c" and registry.page_by_id(f"{page_id}.c2c"):
+        page_id = f"{page_id}.c2c"
     page = registry.page_by_id(page_id)
     if page is None:
         await ctx.send.text("找不到这个页面呢~")

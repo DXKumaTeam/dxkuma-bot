@@ -14,10 +14,10 @@ from nonebot_plugin_alconna import (
     Button,
     Image,
     Keyboard,
-    Markdown,
     Text,
     UniMessage,
 )
+from nonebot_plugin_alconna.builtins.uniseg.markdown import Markdown
 from PIL import Image as PILImage
 
 from dxkuma_bot.adapters.http.renderer import render_client
