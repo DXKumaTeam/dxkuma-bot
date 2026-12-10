@@ -33,7 +33,7 @@ async def _maiup(ctx, params) -> None:  # type: ignore[no-untyped-def]
         get_status(), get_status_history(), return_exceptions=True
     )
     if isinstance(status, BaseException):
-        if STICKER.is_file():
+        if await asyncio.to_thread(STICKER.is_file):
             await ctx.send.send(text=SOURCE_ERROR, image=STICKER)
         else:
             await ctx.send.text(SOURCE_ERROR)

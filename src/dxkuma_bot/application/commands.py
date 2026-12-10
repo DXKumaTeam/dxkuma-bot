@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from collections.abc import Awaitable, Callable
 
-from nonebot.adapters.qq import Bot
+from nonebot.adapters.qq import Bot, Event
 from nonebot_plugin_uninfo import SceneType, Session
 
 from dxkuma_bot.adapters.db import repo
@@ -40,7 +40,7 @@ def _candidates(text: str, *, scene: Scene) -> tuple[str, list[Entry]]:
     return body, [e for e in entries if used_prefix or e.bypass_prefix]
 
 
-async def build_ctx(bot: Bot, session: Session) -> Ctx:
+async def build_ctx(bot: Bot, session: Session, event: Event) -> Ctx:
     if session.scene.type == SceneType.GROUP:
         group_openid = session.scene.id
         scene = Scene.GROUP
@@ -62,7 +62,7 @@ async def build_ctx(bot: Bot, session: Session) -> Ctx:
     )
     return Ctx(
         bot=bot,
-        event=session.event,  # type: ignore[attr-defined]
+        event=event,
         scene=scene.value,
         openid=openid,
         group_openid=group_openid,
@@ -110,8 +110,10 @@ async def dispatch(ctx: Ctx, text: str, *, to_me: bool = False) -> bool:
     if len(inspect.signature(handler).parameters) >= 3:
         from nonebot_plugin_alconna import UniMessage
 
-        msg = await UniMessage.generate(event=ctx.event, bot=ctx.bot)
-        await handler(ctx, params, msg)  # type: ignore[call-arg]
+        msg = await UniMessage.generate(  # ty: ignore[missing-attribute]
+            event=ctx.event, bot=ctx.bot
+        )
+        await handler(ctx, params, msg)  # ty: ignore[too-many-positional-arguments]
     else:
         await handler(ctx, params)
     return True

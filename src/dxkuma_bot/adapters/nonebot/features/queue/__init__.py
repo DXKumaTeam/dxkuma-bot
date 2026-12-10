@@ -20,7 +20,14 @@ from dxkuma_bot.adapters.nonebot.features.queue.panel import (
 )
 from dxkuma_bot.adapters.nonebot.send import enter_button, escape_markdown
 from dxkuma_bot.application import actions, commands, menus
-from dxkuma_bot.application.registry import Button, Entry, MenuPage, Param, Scene, registry
+from dxkuma_bot.application.registry import (
+    Button,
+    Entry,
+    MenuPage,
+    Param,
+    Scene,
+    registry,
+)
 
 REGISTER_ERROR = "机厅名不能是空的，试试“注册机厅”+机厅名mai~"
 BIND_ERROR = "机厅名不能是空的，试试“绑定机厅”+机厅名mai~"
@@ -35,7 +42,10 @@ REMOVE_NAME_ERROR = (
 )
 REMOVE_ALIAS_ERROR = "别名不能是空的，试试“删除别名”+机厅全名+空格+别名mai~"
 
-NOT_BOUND = "迪拉熊没有在绑定过的机厅中找到这家机厅呢，可以试试发送“机厅有几卡”进行查询mai~"
+NOT_BOUND = (
+    "迪拉熊没有在绑定过的机厅中找到这家机厅呢，"
+    "可以试试发送“机厅有几卡”进行查询mai~"
+)
 NO_ARCADE = "迪拉熊没有找到这家机厅mai~"
 ALREADY_BOUND = "迪拉熊已经帮你绑定过这家机厅了呢，可以试试发送“机厅有几卡”进行查询mai~"
 MANY = "结果太多啦，缩小范围再试试吧~"

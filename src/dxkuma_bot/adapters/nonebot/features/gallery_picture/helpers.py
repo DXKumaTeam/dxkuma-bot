@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import random
 import re
 from datetime import date, datetime, timedelta
@@ -119,7 +120,7 @@ def check_image(path: Path) -> bool:
     try:
         with PILImage.open(path) as image:
             image.verify()
-    except Exception:  # noqa: BLE001
+    except Exception:
         return False
     return True
 
@@ -135,7 +136,7 @@ async def sticker_markdown(path: Path, caption: str) -> str:
 
 
 async def send_sticker_file(ctx: Ctx, caption: str, path: Path) -> None:
-    if not path.is_file():
+    if not await asyncio.to_thread(path.is_file):
         await ctx.send.text(caption)
         return
     await ctx.send.send(markdown=await sticker_markdown(path, caption))

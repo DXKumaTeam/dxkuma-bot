@@ -73,7 +73,7 @@ _dispatcher = on_message(rule=_rule, priority=10, block=True)
 
 @_dispatcher.handle()
 async def _dispatch(bot: Bot, event: Event, session: Uninfo) -> None:
-    ctx = await commands.build_ctx(bot, session)
+    ctx = await commands.build_ctx(bot, session, event)
     await commands.dispatch(ctx, event.get_plaintext().strip(), to_me=event.is_tome())
 
 
@@ -88,7 +88,7 @@ async def _on_interaction(
     if not button_id or not button_id.startswith("menu:"):
         return
     await bot.put_interaction(interaction_id=event.id, code=0)
-    ctx = await commands.build_ctx(bot, session)
+    ctx = await commands.build_ctx(bot, session, event)
     try:
         await actions.handle_button(ctx, button_id)
     except actions.NoSuchAction:

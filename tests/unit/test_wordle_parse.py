@@ -61,8 +61,8 @@ def test_mask_title_uses_shape_symbols() -> None:
 
 
 def test_title_all_opened() -> None:
-    assert title_all_opened("A你", ["a"], readings)
-    assert not title_all_opened("A你", ["a", "你"], readings) is False
+    assert not title_all_opened("A你", ["a"], readings)
+    assert title_all_opened("A你", ["a", "你"], readings)
     assert title_all_opened("A 你", ["a", "你"], readings)
 
 

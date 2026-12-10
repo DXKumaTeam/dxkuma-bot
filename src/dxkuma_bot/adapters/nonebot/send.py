@@ -7,7 +7,7 @@ from pathlib import Path
 
 from nonebot.adapters.qq import Bot
 from nonebot.adapters.qq import MessageSegment as QQSegment
-from nonebot.adapters.qq.models import Message as QQMessage
+from nonebot.adapters.qq.message import Message as QQMessage
 from nonebot.adapters.qq.models import MessageCard, MessageCardContent
 from nonebot_plugin_alconna import (
     At,
@@ -62,7 +62,7 @@ def action_button(
     label: str, payload: Payload, *, admin: bool = False, uid: str | None = None
 ) -> Button:
     token = payload.encode(_key())
-    permission = [At("user", uid)] if uid else None
+    permission = [At("user", uid)] if uid else []
     return Button("action", id=f"menu:{token}", label=label, permission=permission)
 
 
@@ -81,7 +81,7 @@ def _key() -> str:
 
 
 def keyboard(rows: list[list[Button]]) -> Keyboard:
-    return Keyboard(buttons=rows)
+    return Keyboard(buttons=rows)  # ty: ignore[invalid-argument-type]
 
 
 @dataclass

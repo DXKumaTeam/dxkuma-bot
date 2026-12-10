@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager, contextmanager
+from contextlib import asynccontextmanager
 
 from nonebot_plugin_orm import get_session
 from sqlalchemy import select
@@ -120,11 +120,6 @@ async def log_behavior(
 async def session_scope() -> AsyncIterator[AsyncSession]:
     async with get_session() as session, session.begin():
         yield session
-
-
-@contextmanager
-def _noop() -> None:  # pragma: no cover
-    yield
 
 
 async def find_user_by_openid(session: AsyncSession, openid: str) -> User | None:

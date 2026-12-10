@@ -15,7 +15,14 @@ from dxkuma_bot.adapters.http.renderer import render_client
 from dxkuma_bot.adapters.nonebot.ctx import Ctx
 from dxkuma_bot.adapters.nonebot.send import inline_image
 from dxkuma_bot.application import actions, commands, menus
-from dxkuma_bot.application.registry import Button, Entry, MenuPage, Param, Scene, registry
+from dxkuma_bot.application.registry import (
+    Button,
+    Entry,
+    MenuPage,
+    Param,
+    Scene,
+    registry,
+)
 
 from . import game, repo, songs
 from .parse import parse_tip_index
@@ -184,9 +191,11 @@ async def start_game(ctx: Ctx) -> None:
     group_id = ctx.group_id
     if group_id is None:
         return
-    async with game.locks.setdefault(group_id, asyncio.Lock()):
-        async with session_scope() as session:
-            data = await repo.start(session, group_id)
+    async with (
+        game.locks.setdefault(group_id, asyncio.Lock()),
+        session_scope() as session,
+    ):
+        data = await repo.start(session, group_id)
     await game.send_board(ctx, data)
 
 
@@ -194,9 +203,11 @@ async def end_game(ctx: Ctx) -> None:
     group_id = ctx.group_id
     if group_id is None:
         return
-    async with game.locks.setdefault(group_id, asyncio.Lock()):
-        async with session_scope() as session:
-            data = await repo.game_over(session, group_id)
+    async with (
+        game.locks.setdefault(group_id, asyncio.Lock()),
+        session_scope() as session,
+    ):
+        data = await repo.game_over(session, group_id)
     if data is None:
         return
     await game.send_success(ctx, data)
@@ -207,35 +218,37 @@ async def open_char(ctx: Ctx, raw: str) -> None:
     group_id = ctx.group_id
     if group_id is None:
         return
-    async with game.locks.setdefault(group_id, asyncio.Lock()):
-        async with session_scope() as session:
-            status, data = await repo.open_char(
-                session, group_id, raw, ctx.user_id
+    async with (
+        game.locks.setdefault(group_id, asyncio.Lock()),
+        session_scope() as session,
+    ):
+        status, data = await repo.open_char(
+            session, group_id, raw, ctx.user_id
+        )
+        if status is repo.OpenCharStatus.NOT_GAMING:
+            return
+        if status is repo.OpenCharStatus.EXIST:
+            await game.send_sticker(ctx, "这个字已经开过了mai~换一个吧~")
+            return
+        if status is repo.OpenCharStatus.GROUP_LIMIT:
+            await game.send_sticker(
+                ctx, "大家已经开了很多个字了，试着猜猜是什么歌吧~"
             )
-            if status is repo.OpenCharStatus.NOT_GAMING:
-                return
-            if status is repo.OpenCharStatus.EXIST:
-                await game.send_sticker(ctx, "这个字已经开过了mai~换一个吧~")
-                return
-            if status is repo.OpenCharStatus.GROUP_LIMIT:
-                await game.send_sticker(
-                    ctx, "大家已经开了很多个字了，试着猜猜是什么歌吧~"
-                )
-                return
-            if status is repo.OpenCharStatus.USER_LIMIT:
-                await game.send_sticker(
-                    ctx, "你已经开了很多个字了，试着猜猜是什么歌吧~"
-                )
-                return
-            if data is None:
-                return
-            opened = game.new_opened(data)
-            if opened:
-                now = int(datetime.now(UTC).timestamp())
-                await game.announce_correct(
-                    ctx, session, group_id, ctx.user_id, data, now, opened
-                )
-            fresh = await repo.build_data(session, group_id)
+            return
+        if status is repo.OpenCharStatus.USER_LIMIT:
+            await game.send_sticker(
+                ctx, "你已经开了很多个字了，试着猜猜是什么歌吧~"
+            )
+            return
+        if data is None:
+            return
+        opened = game.new_opened(data)
+        if opened:
+            now = int(datetime.now(UTC).timestamp())
+            await game.announce_correct(
+                ctx, session, group_id, ctx.user_id, data, now, opened
+            )
+        fresh = await repo.build_data(session, group_id)
     await game.send_board(ctx, fresh)
     if game.is_game_over(fresh):
         async with session_scope() as session:
@@ -255,6 +268,7 @@ async def _pick_target(
     if data is None:
         return None
     if index is not None:
+        if index >= len(data["game_contents"]):
             await game.send_sticker(ctx, "没有这首歌哦，编号是 1-5 呢~")
             return None
         target = data["game_contents"][index]
@@ -294,7 +308,7 @@ async def tip(ctx: Ctx, index: int | None) -> None:
     group_id = ctx.group_id
     if group_id is None:
         return
-    async with game.locks.setdefault(group_id, asyncio.Lock()):
+    async with game.locks.setdefault(group_id, asyncio.Lock()):  # noqa: SIM117
         async with session_scope() as session:
             data = await repo.get_data(session, group_id)
             if data is None:
@@ -368,7 +382,7 @@ async def cover(ctx: Ctx, index: int | None) -> None:
     group_id = ctx.group_id
     if group_id is None:
         return
-    async with game.locks.setdefault(group_id, asyncio.Lock()):
+    async with game.locks.setdefault(group_id, asyncio.Lock()):  # noqa: SIM117
         async with session_scope() as session:
             target = await _pick_target(
                 ctx, session, group_id, index, "pic_times", 2
@@ -405,7 +419,7 @@ async def music(ctx: Ctx, index: int | None) -> None:
     group_id = ctx.group_id
     if group_id is None:
         return
-    async with game.locks.setdefault(group_id, asyncio.Lock()):
+    async with game.locks.setdefault(group_id, asyncio.Lock()):  # noqa: SIM117
         async with session_scope() as session:
             target = await _pick_target(
                 ctx, session, group_id, index, "aud_times", 1
@@ -448,7 +462,7 @@ async def _on_guess(bot: Bot, event: Event, session: Uninfo) -> None:
     group_id = ctx.group_id
     if group_id is None:
         return
-    async with game.locks.setdefault(group_id, asyncio.Lock()):
+    async with game.locks.setdefault(group_id, asyncio.Lock()):  # noqa: SIM117
         async with session_scope() as db:
             data = await repo.get_data(db, group_id)
             if data is None:

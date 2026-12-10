@@ -98,9 +98,12 @@ def _state_icon(state: str | None) -> str:
 
 
 def format_status(status: dict[str, Any]) -> str:
-    lines = [
-        f"舞萌DX状态：{status.get('verdict_text') or status.get('status_text') or '未知'}"
-    ]
+    state = (
+        status.get("verdict_text")
+        or status.get("status_text")
+        or "未知"
+    )
+    lines = [f"舞萌DX状态：{state}"]
 
     summary = status.get("summary")
     if summary:
@@ -114,8 +117,9 @@ def format_status(status: dict[str, Any]) -> str:
             latency = service.get("latency")
             latency_text = f"，{latency} ms" if latency is not None else ""
             name = service.get("name") or service.get("key") or "未知服务"
+            icon = _state_icon(service.get("state"))
             lines.append(
-                f"  {_state_icon(service.get('state'))}{name}：{state_text}{latency_text}"
+                f"  {icon}{name}：{state_text}{latency_text}"
             )
 
     latency = status.get("latency") or {}

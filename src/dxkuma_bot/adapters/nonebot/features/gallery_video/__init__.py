@@ -112,7 +112,7 @@ async def _send_card_or_link(
     if pic_url.startswith("https://"):
         try:
             sent = await ctx.send.send(card=_card(title, desc, pic_url, video_url))
-        except Exception:  # noqa: BLE001
+        except Exception:
             sent = None
         if sent is not None:
             return

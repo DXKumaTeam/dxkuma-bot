@@ -41,7 +41,7 @@ def _direct_markdown(content: bytes, alt: str, url: str) -> str:
     try:
         with helpers.PILImage.open(io.BytesIO(content)) as image:
             width, height = scaled_size(*image.size)
-    except Exception:  # noqa: BLE001
+    except Exception:
         return image_line(alt, url, 320, 320)
     return image_line(alt, url, width, height)
 
@@ -89,7 +89,7 @@ async def _random_picture(ctx, params) -> None:  # type: ignore[no-untyped-def]
     try:
         rendered = await render_client.render("gallery-caption", data, scene="group")
         markdown = await inline_image(rendered.content, value)
-    except Exception:  # noqa: BLE001
+    except Exception:
         markdown = _direct_markdown(content, value, url)
 
     payload = Payload.create(
