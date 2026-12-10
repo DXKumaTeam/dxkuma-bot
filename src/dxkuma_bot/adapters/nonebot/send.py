@@ -126,6 +126,7 @@ class SendContext:
         if keyboard_rows:
             segments.append(keyboard(keyboard_rows))
         message = UniMessage(segments)
+        self.sent += 1
         receipt = await message.send(at_sender=False)
         try:
             return str(receipt.msg_ids[0]["message_id"])
