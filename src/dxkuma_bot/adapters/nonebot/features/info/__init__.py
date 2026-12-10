@@ -5,7 +5,7 @@ from nonebot.adapters.qq import Bot
 from nonebot.adapters.qq.models import Menu, MenuItem
 
 from dxkuma_bot.adapters.http import renderer
-from dxkuma_bot.application import commands, menus
+from dxkuma_bot.application import actions, commands, menus
 from dxkuma_bot.application.registry import Button, Entry, MenuPage, Scene, registry
 from dxkuma_bot.config import settings
 
@@ -127,6 +127,11 @@ async def _health(ctx, params) -> None:  # type: ignore[no-untyped-def]
         f"renderer：{'正常' if render_ok else '异常'}\r\n"
         f"lemonkuma：{'正常' if lemon_ok else '异常'}"
     )
+
+
+@actions.action("page.admin", "health", admin=True)
+async def _health_button(ctx, payload) -> None:  # type: ignore[no-untyped-def]
+    await _health(ctx, {})
 
 
 @get_driver().on_bot_connect

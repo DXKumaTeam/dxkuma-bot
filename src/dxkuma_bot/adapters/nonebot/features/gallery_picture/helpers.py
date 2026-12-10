@@ -41,15 +41,27 @@ LIMIT_TIMES = 6
 
 ROBOT_NAMES = frozenset({"迪拉熊", "dlx"})
 
+_PREFIX = (
+    "(?:"
+    + "|".join(
+        re.escape(prefix)
+        for prefix in sorted(settings.command_start_set, key=len, reverse=True)
+    )
+    + ")?"
+)
+
 PICTURE_TEXT = re.compile(
-    r"(?:随机)?(?:迪拉熊|dlx)(?:色图|涩图|st|nsfw)?", re.IGNORECASE
+    _PREFIX + r"(?:随机)?(?:迪拉熊|dlx)(?:色图|涩图|st|nsfw)?$",
+    re.IGNORECASE,
 )
 PICTURE_PINYIN = re.compile(
     r"^(?:sui-ji-)?"
     r"(?:di-la-xiong(?:-(?:se-tu|st|nsfw))?|dlx(?:-(?:se-tu|st|nsfw))?)$",
     re.IGNORECASE,
 )
-VIDEO_TEXT = re.compile(r"(?:随机)?(?:迪拉熊|dlx)(?:视频|sp|v)", re.IGNORECASE)
+VIDEO_TEXT = re.compile(
+    _PREFIX + r"(?:随机)?(?:迪拉熊|dlx)(?:视频|sp|v)$", re.IGNORECASE
+)
 CAO_PINYIN = re.compile(r"^(?:xiang-cao-|xc)(?:di-la-xiong|dlx)$", re.IGNORECASE)
 
 _pinyin = Pinyin()
@@ -76,16 +88,12 @@ def _strip_prefixes(text: str, prefixes: set[str]) -> str:
     return body
 
 
-def picture_text_ok(text: str, prefixes: set[str]) -> bool:
-    body = _strip_prefixes(text, prefixes)
-    if not body:
-        return text.strip().casefold() in ROBOT_NAMES
-    return PICTURE_TEXT.fullmatch(body) is not None
+def picture_text_ok(text: str) -> bool:
+    return PICTURE_TEXT.fullmatch(text.strip()) is not None
 
 
-def video_text_ok(text: str, prefixes: set[str]) -> bool:
-    body = _strip_prefixes(text, prefixes)
-    return VIDEO_TEXT.fullmatch(body) is not None
+def video_text_ok(text: str) -> bool:
+    return VIDEO_TEXT.fullmatch(text.strip()) is not None
 
 
 def hit_rate_limit(
@@ -121,15 +129,20 @@ async def sticker_markdown(path: Path, caption: str) -> str:
     with PILImage.open(path) as image:
         width, height = scaled_size(*image.size)
     line = image_line("表情", url, width, height)
+    if not caption:
+        return line
     return f"{escape_markdown(caption)}\r\n{line}"
 
 
-async def send_sticker(ctx: Ctx, caption: str, filename: str) -> None:
-    path = REACTIONS / filename
+async def send_sticker_file(ctx: Ctx, caption: str, path: Path) -> None:
     if not path.is_file():
         await ctx.send.text(caption)
         return
     await ctx.send.send(markdown=await sticker_markdown(path, caption))
+
+
+async def send_sticker(ctx: Ctx, caption: str, filename: str) -> None:
+    await send_sticker_file(ctx, caption, REACTIONS / filename)
 
 
 async def poll_count(value: str) -> int:

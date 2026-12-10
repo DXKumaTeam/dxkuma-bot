@@ -82,19 +82,26 @@ def _chart_data(
 async def send_rank(ctx: Ctx) -> None:
     if ctx.group_id is None:
         return
-    async with repo_session() as session:
-        leaderboard = await _available(session)
+    async with session_scope() as session:
+        leaderboard, total = await _available(session)
         top = leaderboard[:10]
         names = await display_names(session, [oid for oid, _, _ in top])
-    header = [TITLE, *_ranked_lines(top, names), "", ""]
     if not leaderboard:
-        text = "\r\n".join(header) + "在榜率：0.0000%\r\n\r\n" + FOOTER
+        text = (
+            f"{TITLE}\r\n\r\n在榜率：0.0000%\r\n\r\n{FOOTER}"
+        )
         await ctx.send.send(markdown=escape_markdown(text))
         return
-    ratio = Fraction(len(leaderboard), len(_all_scores(leaderboard)))
-    ratio = Fraction(len(leaderboard), len(leaderboard)) if not top else ratio
+    ratio = Fraction(len(leaderboard), total) if total else Fraction()
     body = "\r\n".join(
-        [*header, f"在榜率：{format_percent(ratio, 4)}", "", FOOTER]
+        [
+            TITLE,
+            *_ranked_lines(top, names),
+            "",
+            f"在榜率：{format_percent(ratio, 4)}",
+            "",
+            FOOTER,
+        ]
     )
     data = _chart_data(top, names, ratio)
     try:
@@ -108,24 +115,12 @@ async def send_rank(ctx: Ctx) -> None:
     await ctx.send.send(markdown=image + "\r\n\r\n" + escape_markdown(body))
 
 
-def _all_scores(
-    leaderboard: list[tuple[int, Fraction, int]],
-) -> list[tuple[int, Fraction, int]]:
-    return leaderboard
-
-
-def repo_session():
-    from dxkuma_bot.adapters.db.repo import session_scope
-
-    return session_scope()
-
-
 async def send_rankth(ctx: Ctx) -> None:
     if ctx.group_id is None:
         return
     owner_id = ctx.user_id
-    async with repo_session() as session:
-        leaderboard = await _available(session)
+    async with session_scope() as session:
+        leaderboard, _total = await _available(session)
         index = next(
             (
                 i
@@ -173,4 +168,4 @@ async def send_rankth(ctx: Ctx) -> None:
     await ctx.send.send(markdown=escape_markdown(text), at_sender=True)
 
 
-__all__ = ["send_rank", "send_rankth", "send_sticker"]
+__all__ = ["send_rank", "send_rankth"]

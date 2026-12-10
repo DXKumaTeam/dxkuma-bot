@@ -130,6 +130,15 @@ async def start(session: AsyncSession, group_id: int) -> dict:
     return await build_data(session, group_id)
 
 
+async def get_data(
+    session: AsyncSession, group_id: int
+) -> dict | None:
+    record = await get_active(session, group_id)
+    if record is None:
+        return None
+    return await build_data(session, group_id)
+
+
 async def game_over(session: AsyncSession, group_id: int) -> dict | None:
     record = await session.get(WordleGame, group_id)
     if record is None:

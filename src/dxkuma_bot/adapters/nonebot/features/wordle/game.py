@@ -3,10 +3,8 @@
 from __future__ import annotations
 
 import asyncio
-import os
 from datetime import UTC, datetime
 from pathlib import Path
-from zoneinfo import ZoneInfo
 
 from nonebot_plugin_alconna import UniMessage
 from sqlalchemy import select
@@ -21,19 +19,16 @@ from dxkuma_bot.adapters.nonebot.send import (
     inline_image,
     link_button,
 )
-from dxkuma_bot.config import settings
 
 from . import ranking, repo, songs, stars
 from .parse import (
     board_lines,
     find_matching_song_ids,
-    is_char_opened,
     success_lines,
     title_all_opened,
 )
 
 STICKER_DIR = Path("resources/reactions")
-BERLIN = ZoneInfo("UTC")
 
 locks: dict[int, asyncio.Lock] = {}
 
@@ -235,13 +230,9 @@ async def display_names(
 def local_time(when: int) -> str:
     return (
         datetime.fromtimestamp(when, UTC)
-        .astimezone(ZoneInfo(settings.timezone))
+        .astimezone()
         .strftime("%Y-%m-%d %H:%M")
     )
-
-
-def send_voice(path: Path) -> None:
-    os.replace(path, path)
 
 
 async def send_audio(raw: bytes) -> None:
