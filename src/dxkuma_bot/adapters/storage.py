@@ -6,6 +6,7 @@ from pathlib import Path
 
 from aiobotocore.session import get_session
 
+from dxkuma_bot.adapters.nonebot.media import media_url
 from dxkuma_bot.config import settings
 
 _client = None
@@ -45,10 +46,14 @@ _url_cache: dict[str, str] = {}
 
 
 async def upload_static_image(path: Path) -> str:
+    content = await asyncio.to_thread(path.read_bytes)
+    # 平台素材会随 LRU 被删，不能只记 URL；按内容哈希每次重新查缓存。
+    url = await media_url(content)
+    if url is not None:
+        return url
     cached = _url_cache.get(str(path))
     if cached:
         return cached
-    content = await asyncio.to_thread(path.read_bytes)
     url = await upload_bytes_async(content, f"static/{path.name}")
     _url_cache[str(path)] = url
     return url

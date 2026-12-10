@@ -93,9 +93,7 @@ def _card(title: str, desc: str, pic_url: str, url: str) -> MessageCardContent:
     )
 
 
-async def _send_link(
-    ctx, title: str, desc: str, pic_url: str, video_url: str
-) -> None:  # type: ignore[no-untyped-def]
+async def _send_link(ctx, title: str, desc: str, pic_url: str, video_url: str) -> None:  # type: ignore[no-untyped-def]
     lines = [escape_markdown(title)]
     if desc:
         lines.append(escape_markdown(desc))
@@ -136,10 +134,7 @@ async def _random_video(ctx, params) -> None:  # type: ignore[no-untyped-def]
     pic_url = str(info.get("pic") or "")
     video_url = f"https://www.bilibili.com/video/{bvid}/"
 
-    if ctx.is_group:
-        await _send_link(ctx, title, desc, pic_url, video_url)
-    else:
-        await _send_card_or_link(ctx, title, desc, pic_url, video_url)
+    await _send_card_or_link(ctx, title, desc, pic_url, video_url)
 
     now = helpers.local_now()
     key = ctx.group_openid or ctx.openid

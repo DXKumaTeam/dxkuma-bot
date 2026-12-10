@@ -32,7 +32,11 @@ def _ctx_for(bot: Bot, event: Event) -> Ctx:
     group_openid = getattr(event, "group_openid", None)
     scene = "group" if group_openid else "c2c"
     send = SendContext(
-        bot=bot, openid=openid, group_openid=group_openid, scene=scene
+        bot=bot,
+        event=event,
+        openid=openid,
+        group_openid=group_openid,
+        scene=scene,
     )
     return Ctx(
         bot=bot,
@@ -96,11 +100,7 @@ async def _on_join(bot: Bot, event: GroupMemberAddEvent) -> None:
 async def _on_leave(bot: Bot, event: GroupMemberRemoveEvent) -> None:
     if event.get_user_id() == bot.self_id:
         return
-    text = (
-        "很遗憾，离开了迪拉熊的小窝TAT"
-        if _special(event)
-        else "离开了迪拉熊TAT"
-    )
+    text = "很遗憾，离开了迪拉熊的小窝TAT" if _special(event) else "离开了迪拉熊TAT"
     ctx = _ctx_for(bot, event)
     markdown = await _with_sticker(text, "bye.png")
     with contextlib.suppress(NoneBotException, RuntimeError):

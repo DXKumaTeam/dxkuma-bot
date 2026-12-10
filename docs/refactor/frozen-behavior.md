@@ -47,14 +47,14 @@
 ### picture
 - [x] `随机迪拉熊色图`：群内、限流、奖励数值（星星只记录不发放）
 - [x] 呈现：单条 markdown 内嵌 gallery-caption 模板图（≤500px，含编号与点赞数）+ 点赞 action 按钮
-- [x] 点赞去重、S3 上传、gallery_poll 写入不变；互动回调 put_interaction
+- [x] 点赞去重、图片上传、gallery_poll 写入不变；互动回调 put_interaction（图片优先转存平台 qqbot-media，S3 兜底）
 
 ### poll
 - [x] `gallery_like:` 语义由签名载荷承载、点赞去重、ack 不变
 
 ### video
 - [x] `随机迪拉熊视频`：bvid_records 只读取，B 站标题/简介/封面
-- [x] C2C 用 Card(msg_type=8)；群内 markdown+链接按钮（card smoke 通过后再开群 card）
+- [x] 群与 C2C 都用 Card(msg_type=8)，https 封面/链接或发送失败时降级 markdown+链接按钮
 - [x] 链接按钮文案与失败降级保留
 
 ## interaction

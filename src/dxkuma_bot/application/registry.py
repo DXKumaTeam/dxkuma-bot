@@ -40,6 +40,10 @@ class Button:
     url: str | None = None
     admin: bool = False
     args: dict = field(default_factory=dict)
+    style: int = 1
+    mutex: str | None = None
+    visited_label: str | None = None
+    modal: str | None = None
 
 
 @dataclass(frozen=True)

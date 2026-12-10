@@ -82,6 +82,7 @@ async def _random_picture(ctx, params) -> None:  # type: ignore[no-untyped-def]
         return
 
     value = helpers.item_id(content)
+    # 渲染服务拉取不到 qqbot-media 协议，缩略图仍用公网 S3；消息内联再走平台素材。
     url = await upload_bytes(content, "gallery")
     poll = await helpers.poll_count(value)
     data = {

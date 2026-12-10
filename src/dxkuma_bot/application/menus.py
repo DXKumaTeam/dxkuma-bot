@@ -49,7 +49,15 @@ def _to_button(ctx: Ctx, page: MenuPage, button: Button) -> object:
         args=button.args,
         uid=ctx.user_id,
     )
-    return action_button(button.label, payload, uid=ctx.openid)
+    return action_button(
+        button.label,
+        payload,
+        uid=ctx.openid,
+        style=button.style,
+        mutex=button.mutex,
+        visited_label=button.visited_label,
+        modal=button.modal,
+    )
 
 
 def buttons_for(ctx: Ctx, page: MenuPage) -> list[list]:

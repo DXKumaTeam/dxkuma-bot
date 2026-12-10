@@ -56,6 +56,7 @@ async def build_ctx(bot: Bot, session: Session, event: Event) -> Ctx:
         is_admin = user.is_admin
     send = SendContext(
         bot=bot,
+        event=event,
         openid=openid,
         group_openid=group_openid,
         scene=scene.value,

@@ -23,6 +23,7 @@ class Settings(BaseSettings):
     render_timeout_still: float = 30.0
     render_timeout_animation: float = 180.0
     render_cache_ttl: int = 600
+    use_platform_media: bool = True
 
     lemonkuma_base_url: str = "http://127.0.0.1:5015"
     lemonkuma_client_id: str = ""
