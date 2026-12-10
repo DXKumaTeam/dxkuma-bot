@@ -81,3 +81,4 @@ asyncio_mode = "auto"
 [tool.ruff.lint.per-file-ignores]
 "bot.py" = ["E402"]
 "migrations/versions/*.py" = ["I001", "F401", "W291", "E501"]
+"migrations/env.py" = ["E501", "I001"]
