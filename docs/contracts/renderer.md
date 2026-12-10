@@ -1,0 +1,58 @@
+# Renderer 契约（bot ↔ limekuma-renderer）
+
+契约源：渲染器仓的 `openapi.yaml`（唯一权威），本文件只记录调用约定与降级规则。模板仓：`DXkumaTeam/limekuma-renderer-templates`（运行时挂载，不得改 JSON 契约）。
+
+## 传输与鉴权
+
+- 回环地址 `RENDER_BASE_URL`（compose 只发布 `127.0.0.1`），头 `X-Render-Key: $RENDER_KEY`。
+- 头 `X-Schema-Version: 1` 必须与端点 schema 精确匹配。
+- 头 `X-Request-Id`：bot 生成 UUID，渲染器回显；日志与错误体同带。
+- 请求/响应 `application/json` → `image/jpeg|image/gif`；请求体 ≤2 MiB。
+- bot 只把渲染器当字节源，不解析图；尺寸由端点 schema 固定。
+
+## 端点
+
+现有（沿用）：`/render/record-card`、`/render/score-list`、`/render/bests`、`/render/chart-sheet`、`/render/record-sheet`、`/render/theory-sheet`。
+
+新增（本仓提出，渲染器评审命名）：
+
+| 端点 | 请求 schema | 用途 | 场景 |
+|---|---|---|---|
+| `/render/menu-poster` | `MenuPosterData` | 主菜单/功能页海报 | 群 + C2C，缓存 10min |
+| `/render/setting-picker` | `SettingPickerData` | 姓名框/背景/头像选项拼图 | 两场景，缓存 10min |
+| `/render/gallery-caption` | `GalleryCaptionData` | 图库缩略图 + 编号 + 点赞数 | 群 |
+| `/render/queue-panel` | `QueuePanelData` | 机厅状态面板 | 群 |
+| `/render/wordle-board` | `WordleBoardData` | 猜歌盘面 | 群 |
+| `/render/wordle-rank` | `WordleRankData` | 猜歌排行 | 群 |
+| `/render/check-report` | `CheckReportData` | 科技检测报告 | 两场景 |
+| `/render/uptime-chart` | `UptimeChartData` | 延迟曲线 | 两场景 |
+| `/render/cover-crop` | `CoverCropData` | 猜歌封面裁剪提示 | 群 |
+
+数据结构沿用 `Common` DTO 字段：玩家卡（name/dxRating/icon/plate/frame 及 URL）、成绩（achievements/rank/comboFlag/syncFlag/dxScore/dxRating）、B50（everRecords/currentRecords/user/player2）。字段级定义由各端点 schema 落定。
+
+## 错误
+
+统一 JSON `{code, message, request_id, details?}`。码表：`MASKED`、`NOT_FOUND`、`UNAUTHENTICATED`、`CONSENT_REQUIRED`、`UPSTREAM_ERROR`、`RENDER_FAILED`、`BUSY`、`INVALID_SCHEMA`。bot 逐码映射用户文案；`BUSY` 提示稍后再试。
+
+## 超时、重试、降级、缓存
+
+- 3 秒超时；5xx/超时重试 1 次；4xx 不重试。
+- 仍失败 → 摘要降级：markdown 关键字段 + 「稍后重试」；不保留旧文本全路径。
+- 稳定图（menu-poster、setting-picker）内存缓存 10 分钟；动态图不缓存。
+- 动画（B50 动态帧）失败按静帧端点再试一次。
+
+## 场景能力
+
+- 群内 Card 发送未实机验证：video 群内默认 markdown+链接键，smoke 通过后开关切 card。
+- 大图/GIF 另发媒体消息；面板一律单条 markdown 内嵌 ≤500px 静帧 + 键盘。
+
+## 契约测试
+
+- 渲染器仓 `fixtures/`（含 400 反例）与本仓 `tests/contract/renderer/` 对齐；CI 拉取渲染器固定 ref 的 fixtures。
+- mock 注入 500、超时、各 4xx，验证重试与降级文案。
+- 生成客户端：渲染器仓 `clients/python`（openapi-python-client）；bot 包装层注入 `X-Render-Key` 与 `X-Request-Id`，工厂默认鉴权方式需改写。
+
+## 版本与发布
+
+- 契约破坏性变更升 `X-Schema-Version`；模板滚动同步，不钉标签。
+- 上线前 smoke：card 群发送、25 键上限、GIF、BUSY、大图、降级。

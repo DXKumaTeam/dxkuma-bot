@@ -1,0 +1,159 @@
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass, field
+from enum import StrEnum
+
+MAX_BUTTONS_PER_ROW = 5
+MAX_ROWS = 5
+MAX_BUTTONS = MAX_BUTTONS_PER_ROW * MAX_ROWS
+
+
+class Scene(StrEnum):
+    GROUP = "group"
+    C2C = "c2c"
+
+
+class ButtonKind(StrEnum):
+    ACTION = "action"
+    ENTER = "enter"
+    LINK = "link"
+
+
+@dataclass(frozen=True)
+class Param:
+    name: str
+    pattern: str
+    required: bool = True
+    error: str = "格式好像不太对哦~"
+
+    def regex(self) -> re.Pattern[str]:
+        return re.compile(rf"(?:{self.pattern})\s*")
+
+
+@dataclass(frozen=True)
+class Button:
+    action: str
+    label: str
+    kind: ButtonKind = ButtonKind.ACTION
+    enter_text: str | None = None
+    url: str | None = None
+    admin: bool = False
+    args: dict = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class MenuPage:
+    id: str
+    title: str
+    parent: str | None = None
+    order: int = 100
+    buttons: tuple[Button, ...] = ()
+    scenes: frozenset[Scene] = frozenset({Scene.GROUP, Scene.C2C})
+
+
+@dataclass(frozen=True)
+class Entry:
+    id: str
+    title: str
+    aliases: tuple[str, ...]
+    params: tuple[Param, ...] = ()
+    scenes: frozenset[Scene] = frozenset({Scene.GROUP, Scene.C2C})
+    bypass_prefix: bool = False
+    admin: bool = False
+    panel: bool = False
+    description: str = ""
+
+
+class RegistryError(Exception):
+    pass
+
+
+class Registry:
+    def __init__(self) -> None:
+        self._entries: dict[str, Entry] = {}
+        self._pages: dict[str, MenuPage] = {}
+
+    def entry(self, entry: Entry) -> None:
+        if entry.id in self._entries:
+            raise RegistryError(f"duplicate entry {entry.id}")
+        for param in entry.params:
+            re.compile(param.pattern)
+        self._entries[entry.id] = entry
+
+    def page(self, page: MenuPage) -> None:
+        if len(page.buttons) > MAX_BUTTONS:
+            raise RegistryError(f"page {page.id} exceeds {MAX_BUTTONS} buttons")
+        self._pages[page.id] = page
+
+    def entry_by_id(self, entry_id: str) -> Entry | None:
+        return self._entries.get(entry_id)
+
+    def pages_for(self, scene: Scene) -> list[MenuPage]:
+        return sorted(
+            (p for p in self._pages.values() if scene in p.scenes and p.parent is None),
+            key=lambda p: (p.order, p.id),
+        )
+
+    def find_intent(self, text: str, *, prefix: str) -> Entry | None:
+        for entry in self._entries.values():
+            if self._matches(entry, text, prefix=prefix):
+                return entry
+        return None
+
+    def parse(self, entry: Entry, text: str, *, prefix: str) -> dict[str, str] | None:
+        rest = self._strip_alias(entry, text, prefix=prefix)
+        if rest is None:
+            return None
+        rest = rest.lstrip()
+        if not rest:
+            if any(param.required for param in entry.params):
+                return None
+            return {}
+        if not entry.params:
+            return None
+        values: dict[str, str] = {}
+        pos = 0
+        for param in entry.params:
+            match = param.regex().match(rest, pos)
+            if match is None:
+                if param.required:
+                    return None
+                continue
+            values[param.name] = match.group(0).strip()
+            pos = match.end()
+        if rest[pos:].strip():
+            return None
+        return values
+
+    def _strip_alias(self, entry: Entry, text: str, *, prefix: str) -> str | None:
+        body = text.lstrip()
+        if body.startswith(prefix):
+            body = body[len(prefix) :].lstrip()
+        elif not entry.bypass_prefix:
+            return None
+        for alias in entry.aliases:
+            match = re.match(rf"(?:{alias})", body)
+            if match:
+                return body[match.end() :]
+        return None
+
+    def _matches(self, entry: Entry, text: str, *, prefix: str) -> bool:
+        rest = self._strip_alias(entry, text, prefix=prefix)
+        if rest is None:
+            return False
+        if not rest.strip():
+            return True
+        if not entry.params:
+            return False
+        first = entry.params[0]
+        match = first.regex().match(rest.lstrip())
+        return bool(match and match.end() > 0)
+
+    def pages_buttons_ok(self) -> None:
+        for page in self._pages.values():
+            if len(page.buttons) > MAX_BUTTONS:
+                raise RegistryError(page.id)
+
+
+registry = Registry()

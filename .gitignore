@@ -1,0 +1,18 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.uv/
+.pytest_cache/
+.ruff_cache/
+.ty/
+
+# 环境
+.env
+bootstrap_token.txt
+
+# 运行产物
+cache/
+resources/gallery/
+*.log

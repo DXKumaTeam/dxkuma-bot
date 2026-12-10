@@ -1,0 +1,46 @@
+# Lemonkuma 契约（bot ↔ Lemonkuma Prober）
+
+Lemonkuma 是同级 Prober（非上游包装）。bot 以 OAuth 机密客户端身份访问其玩家数据；静态曲库/别名/chart-stats/资产 URL 由 bot 直连上游，不经过 Lemonkuma。
+
+## 客户端登记
+
+- 环境变量 `LEMONKUMA_BASE_URL`、`LEMONKUMA_CLIENT_ID`、`LEMONKUMA_CLIENT_SECRET`。
+- 权限：`profile.read`、`records.read`；同步另行申请 `sync.trigger`。
+
+## 绑定（device_code + on-behalf-of）
+
+1. `POST /oauth/device_authorization`：`client_id`、`client_secret`、`scope`、`subject_ref=ref:sha256(client_id + ":" + 用户内部ID)`、可选 `binding_label`（`QQ 11****14`）。
+2. bot 在消息内同显 `verification_uri` 与 `user_code`，启动轮询 `POST /oauth/token`（`grant_type=urn:ietf:params:oauth:grant-type:device_code`）。
+3. `authorization_pending` 继续；`slow_down` 间隔 +5s（上限 5s 起）；`access_denied` 结束；`expired_token` 重发。
+4. 成功：recall 码消息，发成功消息（超出被动窗口则下次交互补报），存 subject ref 与绑定状态；不存 refresh token。
+5. 日常取票：`POST /oauth/token` `grant_type=urn:ietf:params:oauth:grant-type:on-behalf-of`，票缓存在过期前。`consent_required` / `scope not granted` → 视为未绑，转重新绑定。
+6. 解绑：撤销授权并清 subject。
+
+存量 LXNS 个人令牌：`POST /links/lxns/import` `{external_id, personal_token}`（Lemonkuma #17，被持久化阻塞；落地前 device 为唯一路径）；401 转 NeedsReexchange，不覆盖已有 OAuth 链接。
+
+## 数据端点
+
+- `GET /players/me`
+- `GET /players/{subject_ref}/profile`
+- `GET /players/{subject_ref}/bests`
+- `GET /players/{subject_ref}/records?page=`
+- `GET /players/{subject_ref}/records/all`（科技检测）
+- `GET /players/{subject_ref}/records/{song_id}`
+
+DTO 使用 Lemonkuma `Common` 模型（User/Record/Song/Chart/Notes，含 `mayMasked`）。掩码规则在服务端：被掩码时返回 `MASKED`；`allow_other` 由 Lemonkuma 拥有，bot 不传。
+
+## 错误
+
+统一 `{code, message, request_id, details?}`：`MASKED`、`NOT_FOUND`、`UNAUTHENTICATED`、`CONSENT_REQUIRED`、`UPSTREAM_ERROR`、`RATE_LIMITED`。401 先刷新票据重试一次；429 不重试。
+
+## 超时与降级
+
+3 秒超时；5xx/超时单次重试；失败走摘要降级并给「稍后重试」。绑定轮询不计入渲染超时。
+
+## 静态数据（直连上游）
+
+song list、alias、chart_stats、icon/plate/frame/jacket 资源列表与 `assets2.lxns.net` 等资产 URL 由 bot 现有上游客户端/URL 构造；不建 Lemonkuma 公共资源端点。
+
+## 契约测试
+
+`tests/contract/lemonkuma/` 使用 mock server 覆盖：device 轮询各态、on-behalf-of 缓存、consent_required、masked、401 刷新、429、超时降级。mock 见 `tests/contract/mock_services.py`。
