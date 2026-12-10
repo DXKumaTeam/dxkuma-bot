@@ -187,9 +187,7 @@ ALIAS_WHAT_ENTRY = Entry(
 )
 
 
-async def _resolve(
-    ctx: Any, found: dict | set[str] | None
-) -> dict | None:
+async def _resolve(ctx: Any, found: dict | set[str] | None) -> dict | None:
     if isinstance(found, set):
         await ctx.send.text(CANDIDATES + "\r\n\r\n" + "\r\n\r\n".join(sorted(found)))
         return None
@@ -198,9 +196,7 @@ async def _resolve(
     return found
 
 
-async def _lookup(
-    ctx: Any, name: str, music_type: str | None
-) -> dict | None:
+async def _lookup(ctx: Any, name: str, music_type: str | None) -> dict | None:
     song_list = await maimai_data.get_music_data()
     found = await maimai_data.get_info_by_name(name, music_type, song_list)
     return await _resolve(ctx, found)
@@ -318,9 +314,7 @@ async def _recordinfo(ctx: Any, params: dict[str, str]) -> None:
     stats = await maimai_data.get_chart_stats()
     utage = song["basic_info"]["genre"] == "宴会場"
     index = 0
-    data = maimai_data.record_sheet_data(
-        song, index, stats, records, utage=utage
-    )
+    data = maimai_data.record_sheet_data(song, index, stats, records, utage=utage)
     await maimai_data.render_media(
         ctx, "record-sheet", data, f"{song['id']}：{song['title']}", _summary(song)
     )
@@ -366,10 +360,7 @@ async def _songreq(ctx: Any, params: dict[str, str]) -> None:
     title = song["title"]
     artist = song["basic_info"].get("artist", "")
     jacket = maimai_data.jacket_url(int(song["id"]))
-    page = (
-        "https://maimai.lxns.net/songs?game=maimai"
-        f"&song_id={song_id}"
-    )
+    page = f"https://maimai.lxns.net/songs?game=maimai&song_id={song_id}"
     body = "\r\n".join(
         [
             escape_markdown(title),

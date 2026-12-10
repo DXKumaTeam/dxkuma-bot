@@ -148,10 +148,7 @@ STAR50_ENTRY = Entry(
         Param(
             "dx_star_count",
             r"(?i:(?>\s*[0-5])+)",
-            error=(
-                "xx50后面要接上你想查的星星难度数字（0-5），"
-                "比如「dlxxx50012」mai~"
-            ),
+            error=("xx50后面要接上你想查的星星难度数字（0-5），比如「dlxxx50012」mai~"),
         ),
     ),
 )
@@ -163,19 +160,12 @@ RANK50_ENTRY = Entry(
         Param(
             "rate_rules",
             r"(?i:(?>(?:\s*(?:s{1,3}(?:p|\+)?|a{1,3}|b{1,3}|[cd]))+))",
-            error=(
-                "ra50后面要接上你想查的评级（sss/s/a/b/c/d），"
-                "比如「dlxra50a」mai~"
-            ),
+            error=("ra50后面要接上你想查的评级（sss/s/a/b/c/d），比如「dlxra50a」mai~"),
         ),
     ),
 )
-AP50_ENTRY = Entry(
-    id="maimai.bests.ap50", title="AP50", aliases=(r"(?i:ap(?:50)?)",)
-)
-FC50_ENTRY = Entry(
-    id="maimai.bests.fc50", title="FC50", aliases=(r"(?i:fc(?:50)?)",)
-)
+AP50_ENTRY = Entry(id="maimai.bests.ap50", title="AP50", aliases=(r"(?i:ap(?:50)?)",))
+FC50_ENTRY = Entry(id="maimai.bests.fc50", title="FC50", aliases=(r"(?i:fc(?:50)?)",))
 TS50_ENTRY = Entry(
     id="maimai.bests.ts50", title="偷师 50", aliases=(r"(?i:cf(?:50)?)",)
 )
@@ -266,9 +256,7 @@ def _lock_span(record: dict) -> tuple[float, float]:
     return score_bound, break_bound
 
 
-def _filtered(
-    records: list[dict], tags: set[str], condition: str | None
-) -> list[dict]:
+def _filtered(records: list[dict], tags: set[str], condition: str | None) -> list[dict]:
     result = records
     if "combo" in tags and condition is not None:
         result = [item for item in result if _combo_ok(item, condition)]
@@ -306,13 +294,9 @@ def _project_fit(records: list[dict], stats: dict) -> None:
         )
         fit = maimai_data.fractional(state.get("fit_diff", record["level_value"]))
         original = record["level_value"]
-        _, coefficient, _ = maimai_data.resolve_rank_coefficient(
-            record["achievements"]
-        )
+        _, coefficient, _ = maimai_data.resolve_rank_coefficient(record["achievements"])
         achievements = min(record["achievements"], 100.5)
-        record["dx_rating"] = maimai_data.truncate_int(
-            fit * achievements * coefficient
-        )
+        record["dx_rating"] = maimai_data.truncate_int(fit * achievements * coefficient)
         record["extra"] = original
         record["level_value"] = math.trunc(fit * 100) / 100
 
@@ -331,9 +315,7 @@ def _project_dx_score(records: list[dict]) -> None:
 
 def _project_old(records: list[dict]) -> None:
     for record in records:
-        _, _, coefficient = maimai_data.resolve_rank_coefficient(
-            record["achievements"]
-        )
+        _, _, coefficient = maimai_data.resolve_rank_coefficient(record["achievements"])
         achievements = min(record["achievements"], 100.5)
         record["dx_rating"] = maimai_data.truncate_int(
             record["level_value"] * achievements * coefficient

@@ -608,24 +608,18 @@ def _make_df_song(
 
 async def get_music_data_lxns() -> dict:
     async with _MUSIC_LOCK:
-        return await _get_data(
-            "MusicDataLxns", URL(MUSIC_LIST_URL), {"notes": "true"}
-        )
+        return await _get_data("MusicDataLxns", URL(MUSIC_LIST_URL), {"notes": "true"})
 
 
 async def get_music_data() -> list[dict]:
     async with _MUSIC_LOCK:
-        raw = await _get_data(
-            "MusicDataLxns", URL(MUSIC_LIST_URL), {"notes": "true"}
-        )
+        raw = await _get_data("MusicDataLxns", URL(MUSIC_LIST_URL), {"notes": "true"})
     return await asyncio.to_thread(_convert_lxns_to_df_songs, raw)
 
 
 async def get_chart_stats() -> dict:
     async with _CHART_STATS_LOCK:
-        data = await _get_data(
-            "ChartStats", URL(settings.df_chart_stats_url)
-        )
+        data = await _get_data("ChartStats", URL(settings.df_chart_stats_url))
     return data if isinstance(data, dict) else {}
 
 
@@ -763,9 +757,7 @@ async def get_info_by_name(
             song_info = song_index.get(song_id)
             if song_info is None:
                 other_id = (
-                    str(id_int + 10000)
-                    if id_int < 10000
-                    else str(id_int % 10000)
+                    str(id_int + 10000) if id_int < 10000 else str(id_int % 10000)
                 )
                 song_info = song_index.get(other_id)
                 if song_info is None or not _check_type(song_info, music_type):
@@ -1014,14 +1006,10 @@ def normalize_record(record: dict, current_title: str = "") -> dict | None:
         else chart.get("difficulty")
     )
     if flat:
-        song_id = integer(
-            record.get("songId", record.get("song_id", record.get("id")))
-        )
+        song_id = integer(record.get("songId", record.get("song_id", record.get("id"))))
     else:
         song_id = integer(
-            song.get(
-                "id", record.get("song_id", record.get("id", chart.get("songId")))
-            )
+            song.get("id", record.get("song_id", record.get("id", chart.get("songId"))))
         )
     if not song_id:
         return None
@@ -1029,6 +1017,11 @@ def normalize_record(record: dict, current_title: str = "") -> dict | None:
         kind = song_type(record["songType"], rendered=True)
     else:
         kind = song_type(song.get("type") if song else record.get("type"))
+        if "chart" not in record and (
+            (kind == 2 and song_id < 100000)
+            or (kind == 3 and song_id > 100000)
+        ):
+            song_id += 10000
     notes = chart.get("notes") or record.get("notes") or {}
     if isinstance(notes, list):
         counts = [*notes, 0, 0, 0, 0, 0]
@@ -1121,9 +1114,7 @@ def _enrich_record(
 ) -> None:
     if record["version_title"]:
         return
-    song, lookup_id = _static_song(
-        record["song_id"], record["song_type"], song_index
-    )
+    song, lookup_id = _static_song(record["song_id"], record["song_type"], song_index)
     if song is None or lookup_id is None:
         return
     basic = song.get("basic_info", {})
@@ -1248,6 +1239,8 @@ def page_user(user: dict) -> dict:
 
 
 def extract_bests(payload: dict) -> tuple[list[dict], list[dict]]:
+    if isinstance(payload.get("data"), dict):
+        payload = payload["data"]
     ever = payload.get("everRecords")
     if ever is None:
         ever = payload.get("ever", payload.get("standard", []))
@@ -1261,12 +1254,16 @@ def extract_records(payload: Any) -> list[dict]:
     if isinstance(payload, list):
         return payload
     if isinstance(payload, dict):
-        if "chart" in payload or "songId" in payload:
+        if "chart" in payload or "songId" in payload or "id" in payload:
             return [payload]
-        for key in ("records", "data", "scores"):
+        for key in ("records", "scores", "data"):
             value = payload.get(key)
             if isinstance(value, list):
                 return value
+            if isinstance(value, dict):
+                nested = extract_records(value)
+                if nested:
+                    return nested
     return []
 
 
@@ -1290,9 +1287,7 @@ def song_base(song: dict) -> dict:
     }
 
 
-def chart_entry(
-    song: dict, index: int, stats: dict, *, theory: bool = False
-) -> dict:
+def chart_entry(song: dict, index: int, stats: dict, *, theory: bool = False) -> dict:
     chart = song.get("charts", [{}])[index]
     ds = song.get("ds", [])
     level_value = fractional(ds[index] if index < len(ds) else 0)
@@ -1321,9 +1316,7 @@ def chart_entry(
     return entry
 
 
-def chart_sheet_data(
-    song: dict, index: int, stats: dict, *, utage: bool
-) -> dict:
+def chart_sheet_data(song: dict, index: int, stats: dict, *, utage: bool) -> dict:
     return {
         "song": song_base(song),
         "index": index,
@@ -1334,9 +1327,7 @@ def chart_sheet_data(
     }
 
 
-def theory_sheet_data(
-    song: dict, index: int, stats: dict, *, utage: bool
-) -> dict:
+def theory_sheet_data(song: dict, index: int, stats: dict, *, utage: bool) -> dict:
     return {
         "song": song_base(song),
         "index": index,
@@ -1413,8 +1404,7 @@ async def send_sticker(ctx: Ctx, caption: str, filename: str) -> None:
     width, height = scaled_size(*await asyncio.to_thread(_image_size, path))
     await ctx.send.send(
         markdown=(
-            f"{escape_markdown(caption)}\r\n"
-            f"{image_line('表情', url, width, height)}"
+            f"{escape_markdown(caption)}\r\n{image_line('表情', url, width, height)}"
         )
     )
 

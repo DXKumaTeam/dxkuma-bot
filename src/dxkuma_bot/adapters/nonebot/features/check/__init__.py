@@ -66,9 +66,7 @@ def _report_text(
     return "\r\n".join(lines)
 
 
-def _report_data(
-    total: int, flagged: list[dict], elapsed: float
-) -> dict[str, Any]:
+def _report_data(total: int, flagged: list[dict], elapsed: float) -> dict[str, Any]:
     minutes, seconds = divmod(int(elapsed), 60)
     average = elapsed / total * 1000 if total else 0
     return {
@@ -111,9 +109,7 @@ def _resolve_song(
     return None, None
 
 
-async def _load_notes(
-    record: dict, song: dict, lookup_id: str
-) -> dict | None:
+async def _load_notes(record: dict, song: dict, lookup_id: str) -> dict | None:
     index = record["difficulty"]
     charts = song.get("charts", [])
     if record["song_type"] == 3 and len(charts) == 2:

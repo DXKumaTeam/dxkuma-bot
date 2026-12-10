@@ -96,10 +96,7 @@ STARLIST_ENTRY = Entry(
         Param(
             "dx_star_count",
             r"(?i:\s*(?>[0-5]+))",
-            error=(
-                "xx表后面要接上你想查的星星难度数字（0-5），"
-                "比如「xx表012」mai~"
-            ),
+            error=("xx表后面要接上你想查的星星难度数字（0-5），比如「xx表012」mai~"),
         ),
         Param("page", r"\s*\d+", required=False),
     ),
@@ -113,10 +110,7 @@ RANKLIST_ENTRY = Entry(
         Param(
             "rate_rules",
             r"(?i:(?>(?:\s*(?:s{1,3}(?:p|\+)?|a{1,3}|b{1,3}|[cd]))+))",
-            error=(
-                "ra表后面要接上你想查的评级（sss/s/a/b/c/d），"
-                "比如「ra表sss」mai~"
-            ),
+            error=("ra表后面要接上你想查的评级（sss/s/a/b/c/d），比如「ra表sss」mai~"),
         ),
         Param("page", r"\s*\d+", required=False),
     ),
@@ -195,9 +189,7 @@ def _filter_records(
     return result
 
 
-def _counter(
-    song: dict, chart: dict, tags: set[str], condition: str | None
-) -> bool:
+def _counter(song: dict, chart: dict, tags: set[str], condition: str | None) -> bool:
     if "level" in tags:
         return chart.get("level") == condition
     if "version" in tags and condition:
@@ -234,9 +226,7 @@ def _counts(records: list[dict]) -> tuple[list[int], list[int]]:
     return rank_counts, combo_counts
 
 
-def _summary(
-    user: dict, page: int, total_pages: int, records: list[dict]
-) -> list[str]:
+def _summary(user: dict, page: int, total_pages: int, records: list[dict]) -> list[str]:
     lines = [f"{user['name']} 的成绩表（{page}/{total_pages}）"]
     for record in records[:10]:
         diff = maimai_data.INDEX_DIFFICULTY[record["difficulty"]]
@@ -333,9 +323,7 @@ async def _complist(ctx: Any, params: dict[str, str]) -> None:
     if level.isdigit() or level.endswith("+"):
         await _run(ctx, ["level"], level, page)
     else:
-        await _run(
-            ctx, ["version"], json.dumps({"version": level, "diff": None}), page
-        )
+        await _run(ctx, ["version"], json.dumps({"version": level, "diff": None}), page)
 
 
 @commands.command(SUNNLIST_ENTRY)

@@ -99,15 +99,11 @@ def _to_K(notes: Sequence[int]) -> list[int]:
     return [int(x) for x in values]
 
 
-def _reach_nonbreak(
-    k_nb: tuple[int, int, int, int], min_rank: int
-) -> np.ndarray:
+def _reach_nonbreak(k_nb: tuple[int, int, int, int], min_rank: int) -> np.ndarray:
     arr: np.ndarray | None = None
     for a in range(4):
         k = k_nb[a]
-        vals = sorted(
-            {c1 for (r, c1, _) in _nonbreak_options(a) if r >= min_rank}
-        )
+        vals = sorted({c1 for (r, c1, _) in _nonbreak_options(a) if r >= min_rank})
         if k == 0:
             part = np.array([True])
         else:
@@ -123,9 +119,7 @@ def _reach_nonbreak(
                         continue
                     idx = np.arange(len(s) - 1, dtype=np.int32)
                     t = s[:-1] - idx
-                    np.minimum(
-                        s[1:], np.minimum.accumulate(t) + idx + 1, out=s[1:]
-                    )
+                    np.minimum(s[1:], np.minimum.accumulate(t) + idx + 1, out=s[1:])
             part = np.zeros(span + 1, bool)
             part[base:] = picks <= k
         arr = (
@@ -146,9 +140,7 @@ def _reach_breaks(k4: int, min_rank: int) -> np.ndarray:
         out[0, 0] = True
     else:
         opts = [
-            (c1 // _XU5, c2 // _YU)
-            for (r, c1, c2) in _BREAK_OPTIONS
-            if r >= min_rank
+            (c1 // _XU5, c2 // _YU) for (r, c1, c2) in _BREAK_OPTIONS if r >= min_rank
         ]
         base = np.zeros(
             (max(x for x, _ in opts) + 1, max(y for _, y in opts) + 1), bool
@@ -159,9 +151,7 @@ def _reach_breaks(k4: int, min_rank: int) -> np.ndarray:
         power = base
         while k4:
             if k4 & 1:
-                result = (
-                    power.copy() if result is None else _conv2(result, power)
-                )
+                result = power.copy() if result is None else _conv2(result, power)
             k4 >>= 1
             if k4:
                 power = _conv2(power, power)
@@ -227,13 +217,9 @@ def _nonbreak_dx_bounds(
             for c1, dx in opts:
                 if c1 == 0:
                     np.minimum(buf[nxt], buf[cur] + dx, out=buf[nxt])
-                    np.maximum(
-                        buf_max[nxt], buf_max[cur] + dx, out=buf_max[nxt]
-                    )
+                    np.maximum(buf_max[nxt], buf_max[cur] + dx, out=buf_max[nxt])
                 else:
-                    np.minimum(
-                        buf[nxt][c1:], buf[cur][:-c1] + dx, out=buf[nxt][c1:]
-                    )
+                    np.minimum(buf[nxt][c1:], buf[cur][:-c1] + dx, out=buf[nxt][c1:])
                     np.maximum(
                         buf_max[nxt][c1:],
                         buf_max[cur][:-c1] + dx,
@@ -247,11 +233,7 @@ def _nonbreak_dx_bounds(
 
 
 def _break_dx_bounds(k4: int, min_rank: int) -> tuple[np.ndarray, np.ndarray]:
-    opts = [
-        (c2 // _YU, _dx_of(r))
-        for (r, _, c2) in _BREAK_OPTIONS
-        if r >= min_rank
-    ]
+    opts = [(c2 // _YU, _dx_of(r)) for (r, _, c2) in _BREAK_OPTIONS if r >= min_rank]
     maxy = max(c2 for c2, _ in opts) * k4
     buf = [
         np.full(maxy + 1, _BIG, np.int32),
@@ -272,9 +254,7 @@ def _break_dx_bounds(k4: int, min_rank: int) -> tuple[np.ndarray, np.ndarray]:
                 np.minimum(buf[nxt], buf[cur] + dx, out=buf[nxt])
                 np.maximum(buf_max[nxt], buf_max[cur] + dx, out=buf_max[nxt])
             else:
-                np.minimum(
-                    buf[nxt][c2:], buf[cur][:-c2] + dx, out=buf[nxt][c2:]
-                )
+                np.minimum(buf[nxt][c2:], buf[cur][:-c2] + dx, out=buf[nxt][c2:])
                 np.maximum(
                     buf_max[nxt][c2:],
                     buf_max[cur][:-c2] + dx,
@@ -284,9 +264,7 @@ def _break_dx_bounds(k4: int, min_rank: int) -> tuple[np.ndarray, np.ndarray]:
     return buf[cur], buf_max[cur]
 
 
-def _dx_interval(
-    frac: float, K: list[int], min_rank: int
-) -> tuple[int, int] | None:
+def _dx_interval(frac: float, K: list[int], min_rank: int) -> tuple[int, int] | None:
     m = sum(_V1[a] * K[a] for a in range(5))
     n = 100 * K[4]
     if m == 0 or n == 0:
@@ -302,11 +280,7 @@ def _dx_interval(
         valid = (cand >= 0) & (cand < length)
         safe = np.where(valid, cand, 0)
         got = _XU * (safe + xs) / m + ys * _YU / (100.0 * n)
-        feasible = (
-            valid
-            & (nb_min[safe] < _BIG)
-            & (np.abs(got - frac) <= _TOL)
-        )
+        feasible = valid & (nb_min[safe] < _BIG) & (np.abs(got - frac) <= _TOL)
         if not np.any(feasible):
             continue
         cand_lo = (nb_min[safe] + br_min[ys])[feasible]
