@@ -60,6 +60,21 @@ registry.page(
 )
 
 
+@commands.command(
+    Entry(
+        id="wordle.page",
+        title="猜歌",
+        aliases=(r"(?:猜歌|开字母|kzm)",),
+        scenes=frozenset({Scene.GROUP}),
+        bypass_prefix=True,
+        panel=True,
+        panel_text="猜歌",
+    )
+)
+async def _page(ctx, params) -> None:  # type: ignore[no-untyped-def]
+    await menus.open_page(ctx, PAGE)
+
+
 def _optional_index() -> tuple[Param, ...]:
     return (
         Param("index", r"[1-5]", required=False, error=INDEX_ERROR),

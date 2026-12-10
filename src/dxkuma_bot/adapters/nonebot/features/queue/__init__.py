@@ -75,6 +75,7 @@ registry.page(
 
 LIST_RE = re.compile(r"(?:几[人卡]?|多少[人卡]|jr?)$", re.IGNORECASE)
 CHANGE_RE = re.compile(r"\d[人卡]?$")
+BARE_LIST = frozenset({"ck", "pk", "查卡", "排卡"})
 LIST_SUFFIXES = ("多少人", "多少卡", "几人", "几卡", "多少", "几", "jr", "j")
 ACTION_CHARS = "加减为＋－＝+-="
 
@@ -357,7 +358,9 @@ async def _list_count(ctx: Ctx, text: str) -> bool:
     group_id = ctx.group_id
     if group_id is None:
         return False
-    prefix = parse_list_prefix(text)
+    prefix: str | None = (
+        "" if text.casefold() in BARE_LIST else parse_list_prefix(text)
+    )
     if prefix is None:
         return False
     async with session_scope() as db:
@@ -414,7 +417,11 @@ async def _change_count(ctx: Ctx, text: str) -> bool:
 
 async def _count_rule(event: Event) -> bool:
     text = event.get_plaintext().strip()
-    return bool(LIST_RE.search(text) or CHANGE_RE.search(text))
+    return bool(
+        LIST_RE.search(text)
+        or CHANGE_RE.search(text)
+        or text.casefold() in BARE_LIST
+    )
 
 
 _count_handler = on_message(

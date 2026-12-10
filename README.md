@@ -38,6 +38,11 @@ tests/             单测与契约测试
 
 需要先启动 limekuma renderer（或 `docker compose up` 一并启动）与本机可连的 PostgreSQL。
 
+## 开发与测试
+
+- `uv run ruff check .`、`uv run ty check`、`uv run pytest -q` 必须全绿。
+- payload 契约校验需渲染器仓：`RENDER_FIXTURES=<limekuma-renderer>/fixtures uv run pytest -q tests/contract`（CI 自动 checkout 并执行）。
+
 ## 开源协议
 
 AGPL-3.0-or-later，见 [LICENSE](LICENSE)。

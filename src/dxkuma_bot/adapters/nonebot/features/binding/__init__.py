@@ -9,6 +9,7 @@ from pathlib import Path
 from nonebot import get_driver, logger
 from nonebot_plugin_alconna import At, UniMsg
 from sqlalchemy import select
+from sqlalchemy.exc import SQLAlchemyError
 
 from dxkuma_bot.adapters.db import repo
 from dxkuma_bot.adapters.db.models import BootstrapToken
@@ -51,7 +52,7 @@ def mask_qq(qq: str) -> str:
     Entry(
         id="binding.bind",
         title="绑定",
-        aliases=(r"绑定",),
+        aliases=(r"绑定", r"发起绑定", r"绑定验证码"),
         bypass_prefix=True,
         panel=True,
         panel_text="绑定",
@@ -211,15 +212,19 @@ async def _grant_admin(ctx, params, msg: UniMsg) -> None:  # type: ignore[no-unt
 
 @get_driver().on_startup
 async def _bootstrap() -> None:
-    async with session_scope() as db:
-        admins = await repo.admin_users(db)
-        if admins:
-            return
-        exists = await db.scalar(select(BootstrapToken.id))
-        if exists:
-            return
-        token = secrets.token_urlsafe(24)
-        db.add(BootstrapToken(token=token))
+    try:
+        async with session_scope() as db:
+            admins = await repo.admin_users(db)
+            if admins:
+                return
+            exists = await db.scalar(select(BootstrapToken.id))
+            if exists:
+                return
+            token = secrets.token_urlsafe(24)
+            db.add(BootstrapToken(token=token))
+    except SQLAlchemyError:
+        logger.warning("数据库还没就绪，跳过管理员引导检查")
+        return
     logger.warning(
         f"当前没有任何管理员，引导令牌：{token}"
         f"（发送「认领管理员 {token}」兑换为第一个管理员）"

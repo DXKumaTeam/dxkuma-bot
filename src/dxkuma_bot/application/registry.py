@@ -98,11 +98,12 @@ class Registry:
         return self._pages.get(page_id)
 
     def alias_rest(self, entry: Entry, body: str) -> str | None:
+        best: re.Match[str] | None = None
         for alias in entry.aliases:
             match = re.match(rf"(?:{alias})", body)
-            if match:
-                return body[match.end() :]
-        return None
+            if match and (best is None or match.end() > best.end()):
+                best = match
+        return body[best.end() :] if best else None
 
     def intent_matches(self, entry: Entry, body: str) -> bool:
         return self._matches(entry, body, prefix="")
@@ -156,11 +157,12 @@ class Registry:
             body = body[len(prefix) :].lstrip()
         elif not entry.bypass_prefix:
             return None
+        best: re.Match[str] | None = None
         for alias in entry.aliases:
             match = re.match(rf"(?:{alias})", body)
-            if match:
-                return body[match.end() :]
-        return None
+            if match and (best is None or match.end() > best.end()):
+                best = match
+        return body[best.end() :] if best else None
 
     def _matches(self, entry: Entry, text: str, *, prefix: str) -> bool:
         rest = self._strip_alias(entry, text, prefix=prefix)
