@@ -5,7 +5,6 @@ import io
 import random
 import re
 
-from dxkuma_bot.adapters.db.repo import session_scope
 from dxkuma_bot.adapters.http.renderer import render_client
 from dxkuma_bot.adapters.nonebot.send import (
     action_button,
@@ -102,8 +101,6 @@ async def _random_picture(ctx, params) -> None:  # type: ignore[no-untyped-def]
     button = action_button("点赞", payload, uid=ctx.openid)
     message_id = await ctx.send.send(markdown=markdown, keyboard_rows=[[button]])
     if message_id:
-        async with session_scope():
-            pass
         await helpers.register_message(ctx.group_id, message_id, value)
 
     now = helpers.local_now()

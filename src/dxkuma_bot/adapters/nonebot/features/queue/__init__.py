@@ -281,7 +281,7 @@ async def _search(ctx, params) -> None:  # type: ignore[no-untyped-def]
         aliases=(r"添加别[名称]",),
         params=(
             Param("name", r"[^\r\n]{1,128}?(?=\s)", error=ADD_NAME_ERROR),
-            Param("alias", r"\s+[^\r\n]{1,128}", error=ADD_ALIAS_ERROR),
+            Param("alias", r"[^\r\n]{1,128}", error=ADD_ALIAS_ERROR),
         ),
         scenes=frozenset({Scene.GROUP}),
         bypass_prefix=True,
@@ -318,7 +318,7 @@ async def _add_alias(ctx, params) -> None:  # type: ignore[no-untyped-def]
         aliases=(r"删除别[名称]",),
         params=(
             Param("name", r"[^\r\n]{1,128}?(?=\s)", error=REMOVE_NAME_ERROR),
-            Param("alias", r"\s+[^\r\n]{1,128}", error=REMOVE_ALIAS_ERROR),
+            Param("alias", r"[^\r\n]{1,128}", error=REMOVE_ALIAS_ERROR),
         ),
         scenes=frozenset({Scene.GROUP}),
         bypass_prefix=True,

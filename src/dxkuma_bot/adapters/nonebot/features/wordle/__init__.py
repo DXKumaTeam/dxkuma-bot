@@ -6,11 +6,12 @@ from datetime import UTC, datetime
 import numpy as np
 from nonebot import on_message, on_notice
 from nonebot.adapters.qq import Bot, Event
+from nonebot.adapters.qq.event import GroupDelRobotEvent
 from nonebot_plugin_uninfo import Uninfo
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from dxkuma_bot.adapters.db import repo as behavior
-from dxkuma_bot.adapters.db.repo import session_scope
+from dxkuma_bot.adapters.db.repo import resolve_group, session_scope
 from dxkuma_bot.adapters.http.renderer import render_client
 from dxkuma_bot.adapters.nonebot.ctx import Ctx
 from dxkuma_bot.adapters.nonebot.send import inline_image
@@ -23,6 +24,7 @@ from dxkuma_bot.application.registry import (
     Scene,
     registry,
 )
+from dxkuma_bot.config import settings
 
 from . import game, repo, songs
 from .parse import parse_tip_index
@@ -455,7 +457,20 @@ async def _guess_rule(event: Event) -> bool:
 _guesses = on_message(rule=_guess_rule, priority=2**9, block=False)
 
 
+async def _early_rule(event: Event) -> bool:
+    text = event.get_plaintext().strip()
+    if not text:
+        return False
+    if event.is_tome():
+        return True
+    return any(text.startswith(p) for p in settings.command_start_set)
+
+
+_guesses_early = on_message(rule=_early_rule, priority=9, block=False)
+
+
 @_guesses.handle()
+@_guesses_early.handle()
 async def _on_guess(bot: Bot, event: Event, session: Uninfo) -> None:
     text = event.get_plaintext().strip()
     ctx = await commands.build_ctx(bot, session)
@@ -532,11 +547,12 @@ async def _rankth_button(ctx, payload) -> None:  # type: ignore[no-untyped-def]
     await send_rankth(ctx)
 
 
-_group_leave = on_notice(priority=2**8, block=False)
+_group_leave = on_notice(priority=1, block=False)
 
 
 @_group_leave.handle()
-async def _on_group_leave(bot: Bot, session: Uninfo) -> None:
-    ctx = await commands.build_ctx(bot, session)
-    if ctx.group_id is not None:
-        game.locks.pop(ctx.group_id, None)
+async def _on_group_leave(event: GroupDelRobotEvent) -> None:
+    async with session_scope() as db:
+        group = await resolve_group(db, event.group_openid)
+        group_id = group.id
+    game.locks.pop(group_id, None)
