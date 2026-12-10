@@ -158,6 +158,16 @@ class LemonClient:
     async def record(self, subject_ref: str, song_id: int) -> dict:
         return await self.get(f"/players/{subject_ref}/records/{song_id}", subject_ref)
 
+    async def revoke(self, subject_ref: str) -> None:
+        await self._client.post(
+            "/oauth/revoke",
+            json={
+                "subject_ref": subject_ref,
+                "client_id": settings.lemonkuma_client_id,
+                "client_secret": settings.lemonkuma_client_secret,
+            },
+        )
+
     async def aclose(self) -> None:
         await self._client.aclose()
 

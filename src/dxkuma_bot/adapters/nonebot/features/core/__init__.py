@@ -26,6 +26,7 @@ def _register_root_pages() -> None:
                 Button(action="open", label="猜歌", args={"page": "page.wordle"}),
                 Button(action="open", label="设置", args={"page": "page.settings"}),
                 Button(action="open", label="信息", args={"page": "page.info"}),
+                Button(action="enter", label="绑定", enter_text="绑定"),
             ),
         )
     )

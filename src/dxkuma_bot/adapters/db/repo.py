@@ -94,6 +94,11 @@ def user_hash(user_id: int) -> str:
     return get_hash_hexdigest(f"user:{user_id}")
 
 
+def external_user_hash(openid: str) -> str:
+    """gallery_poll 等按平台标识去重的键，与旧库兼容。"""
+    return get_hash_hexdigest(openid)
+
+
 async def log_behavior(
     session: AsyncSession,
     user_id: int,

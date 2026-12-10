@@ -109,10 +109,9 @@ class SendContext:
         keyboard_rows: list[list[Button]] | None = None,
         at_sender: bool = True,
         card: MessageCardContent | None = None,
-    ) -> None:
+    ) -> str | None:
         if card is not None:
-            await self._send_card(card)
-            return
+            return await self._send_card(card)
         segments: list = []
         if at_sender and self.openid:
             segments.append(At("user", self.openid))
@@ -127,20 +126,42 @@ class SendContext:
         if keyboard_rows:
             segments.append(keyboard(keyboard_rows))
         message = UniMessage(segments)
-        if self.scene == "group" and self.group_openid:
-            await message.send(at_sender=False)
-        else:
-            await message.send()
+        receipt = await message.send(at_sender=False)
+        try:
+            return str(receipt.msg_ids[0]["message_id"])
+        except Exception:
+            return None
 
-    async def _send_card(self, card: MessageCardContent) -> None:
+    async def _send_card(self, card: MessageCardContent) -> str | None:
         segment = QQSegment.card(MessageCard(type="tuwen", content=card))
         message = QQMessage(segment)
-        if self.scene == "group" and self.group_openid:
-            await self.bot.send_to_group(
-                group_openid=self.group_openid, message=message
-            )
-        else:
-            await self.bot.send_to_c2c(openid=self.openid, message=message)
+        try:
+            if self.scene == "group" and self.group_openid:
+                response = await self.bot.send_to_group(
+                    group_openid=self.group_openid, message=message
+                )
+            else:
+                response = await self.bot.send_to_c2c(
+                    openid=self.openid, message=message
+                )
+            return getattr(response, "id", None)
+        except Exception:
+            return None
+
+    async def recall(self, message_id: str | None) -> None:
+        if not message_id:
+            return
+        try:
+            if self.scene == "group" and self.group_openid:
+                await self.bot.delete_group_message(
+                    group_openid=self.group_openid, message_id=message_id
+                )
+            else:
+                await self.bot.delete_c2c_message(
+                    openid=self.openid, message_id=message_id
+                )
+        except Exception:
+            pass
 
     async def text(self, text: str, *, at_sender: bool = True) -> None:
         await self.send(text=text, at_sender=at_sender)
