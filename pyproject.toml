@@ -82,3 +82,4 @@ asyncio_mode = "auto"
 "bot.py" = ["E402"]
 "migrations/versions/*.py" = ["I001", "F401", "W291", "E501"]
 "migrations/env.py" = ["E501", "I001"]
+"scripts/migrate_legacy/*.py" = ["E501"]
