@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from collections.abc import Iterator
+
 import httpx2
 import pytest
 
@@ -8,7 +10,7 @@ from tests.contract.mock_services import Fault, RendererMock
 
 
 @pytest.fixture
-def renderer() -> RendererMock:
+def renderer() -> Iterator[RendererMock]:
     mock = RendererMock().start()
     yield mock
     mock.stop()

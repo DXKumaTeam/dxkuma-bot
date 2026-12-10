@@ -105,15 +105,7 @@ class Registry:
         return None
 
     def intent_matches(self, entry: Entry, body: str) -> bool:
-        rest = self.alias_rest(entry, body)
-        if rest is None:
-            return False
-        if not rest.strip():
-            return True
-        if not entry.params:
-            return False
-        match = entry.params[0].regex().match(rest.lstrip())
-        return bool(match and match.end() > 0)
+        return self._matches(entry, body, prefix="")
 
     def pages_for(self, scene: Scene) -> list[MenuPage]:
         return sorted(
@@ -174,13 +166,22 @@ class Registry:
         rest = self._strip_alias(entry, text, prefix=prefix)
         if rest is None:
             return False
-        if not rest.strip():
+        rest = rest.lstrip()
+        if not rest:
             return True
         if not entry.params:
             return False
-        first = entry.params[0]
-        match = first.regex().match(rest.lstrip())
-        return bool(match and match.end() > 0)
+        pos = 0
+        matched_any = False
+        for param in entry.params:
+            match = param.regex().match(rest, pos)
+            if match is None:
+                if param.required:
+                    return False
+                continue
+            matched_any = True
+            pos = match.end()
+        return matched_any
 
     def pages_buttons_ok(self) -> None:
         for page in self._pages.values():

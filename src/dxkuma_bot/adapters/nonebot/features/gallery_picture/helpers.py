@@ -40,8 +40,6 @@ POKE_EMOJIS = RESOURCES / "poke_emojis"
 LIMIT_MINUTES = 2
 LIMIT_TIMES = 6
 
-ROBOT_NAMES = frozenset({"迪拉熊", "dlx"})
-
 _PREFIX = (
     "(?:"
     + "|".join(
@@ -79,14 +77,6 @@ def pinyin_of(text: str) -> str:
 
 def pinyin_matches(text: str, pattern: re.Pattern[str]) -> bool:
     return pattern.search(pinyin_of(text).strip()) is not None
-
-
-def _strip_prefixes(text: str, prefixes: set[str]) -> str:
-    body = text.strip()
-    for prefix in prefixes:
-        if body.startswith(prefix):
-            return body[len(prefix) :].lstrip()
-    return body
 
 
 def picture_text_ok(text: str) -> bool:
@@ -205,7 +195,12 @@ async def update_ranking(owner_id: int, count_type: str) -> None:
         record = await db.scalar(stmt)
         if record is None:
             record = RankingRecord(
-                owner_id=owner_id, week_key=key, created_at=today()
+                owner_id=owner_id,
+                week_key=key,
+                created_at=today(),
+                sfw_count=0,
+                nsfw_count=0,
+                video_count=0,
             )
             db.add(record)
         setattr(record, column, getattr(record, column) + 1)
@@ -236,9 +231,9 @@ async def reward_text(owner_id: int) -> str:
             db.add(StarDailyBonus(owner_id=owner_id, reward_date=current))
 
     reply = f"迪拉熊奖励你{star}颗★mai~"
-    if method & 0b1111 == 0b0010:
+    if method == 0b0010:
         reply += "ALL PERFECT＋！"
-    elif method & 0b1111 == 0b0011:
+    elif method == 0b0011:
         reply += f"人品大爆发，迪拉熊额外给你{extend}颗★哦~"
     if first:
         reward = rng.randrange(50, 100)

@@ -160,26 +160,49 @@ async def announce_correct(
 
 def board_data(game_data: dict) -> dict:
     lines = board_lines(game_data, songs.readings)
-    rows = []
+    contents = []
     for content, line in zip(
         game_data["game_contents"], lines, strict=True
     ):
-        opened = not line.startswith("？")
-        rows.append(
+        contents.append(
+            {
+                "index": content["index"],
+                "titleMasked": line,
+                "isCorrect": content["is_correct"],
+            }
+        )
+    return {
+        "openedChars": [
+            {"char": char} for char in game_data["opened_chars"]
+        ],
+        "used": {
+            "pic": sum(
+                item["pic_times"] for item in game_data["game_contents"]
+            ),
+            "aud": sum(
+                item["aud_times"] for item in game_data["game_contents"]
+            ),
+            "opc": sum(
+                item["opc_times"] for item in game_data["game_contents"]
+            ),
+        },
+        "contents": contents,
+        "opened": game_data["opened_chars"],
+        "rows": [
             {
                 "index": content["index"],
                 "display": line,
-                "opened": opened,
+                "opened": not line.startswith("？"),
                 "correct": content["is_correct"],
                 "tips": len(content["tips"]),
                 "pictures": content["pic_times"],
                 "audio": content["aud_times"],
                 "characters": content["opc_times"],
             }
-        )
-    return {
-        "rows": rows,
-        "openedChars": game_data["opened_chars"],
+            for content, line in zip(
+                game_data["game_contents"], lines, strict=True
+            )
+        ],
         "timezone": "UTC+4",
     }
 

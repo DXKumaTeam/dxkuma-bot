@@ -19,9 +19,40 @@ _cache: dict[str, Cache] = {}
 
 _EXTERNAL: Callable[[str], object] | None = None
 _LOADED = False
+_URL_BUILDERS: dict[str, Callable[[int], str]] = {}
+
+
+def _maimai_data():
+    for module_name in (
+        "dxkuma_bot.domain.maimai_data",
+        "dxkuma_bot.adapters.maimai_data",
+        "dxkuma_bot.adapters.http.maimai_data",
+    ):
+        try:
+            return importlib.import_module(module_name)
+        except ImportError:
+            continue
+    return None
+
+
+def _url_builder(kind: str) -> Callable[[int], str] | None:
+    if kind in _URL_BUILDERS:
+        return _URL_BUILDERS[kind]
+    module = _maimai_data()
+    builder = getattr(module, f"{kind}_url", None) if module else None
+    if callable(builder):
+        _URL_BUILDERS[kind] = builder
+        return builder
+    return None
 
 
 def asset_url(kind: str, item_id: str) -> str:
+    builder = _url_builder(kind)
+    if builder is not None:
+        try:
+            return builder(int(item_id))
+        except (TypeError, ValueError):
+            pass
     return ASSET_URL.format(kind=kind, item=item_id)
 
 
@@ -42,19 +73,10 @@ def _external_getter() -> Callable[[str], object] | None:
     if _LOADED:
         return _EXTERNAL
     _LOADED = True
-    for module_name in (
-        "dxkuma_bot.domain.maimai_data",
-        "dxkuma_bot.adapters.maimai_data",
-        "dxkuma_bot.adapters.http.maimai_data",
-    ):
-        try:
-            module = importlib.import_module(module_name)
-        except ImportError:
-            continue
-        getter = getattr(module, "get_collections", None)
-        if callable(getter):
-            _EXTERNAL = getter
-            break
+    module = _maimai_data()
+    getter = getattr(module, "get_collections", None) if module else None
+    if callable(getter):
+        _EXTERNAL = getter
     return _EXTERNAL
 
 
@@ -64,8 +86,10 @@ def _normalize(kind: str, data: object) -> list[dict]:
         raw = raw.get(f"{kind}s") or raw.get("data") or raw
         if isinstance(raw, dict):
             raw = raw.get("items") or raw.get("list") or []
+    if not isinstance(raw, list):
+        raw = []
     items: list[dict] = []
-    for entry in raw or []:
+    for entry in raw:
         if not isinstance(entry, dict):
             continue
         item_id = entry.get("id")
@@ -113,7 +137,9 @@ async def fetch_collections(kind: str) -> list[dict]:
         if items:
             _cache[kind] = (now + CACHE_TTL, items)
             return items
-    return fallback(kind)
+    items = fallback(kind)
+    _cache[kind] = (now + 60.0, items)
+    return items
 
 
 async def download(url: str) -> bytes | None:

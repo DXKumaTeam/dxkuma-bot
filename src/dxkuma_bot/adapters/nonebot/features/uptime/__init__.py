@@ -47,7 +47,7 @@ async def _maiup(ctx, params) -> None:  # type: ignore[no-untyped-def]
         await ctx.send.text(status_text)
         return
 
-    data = _chart_data(series)
+    data = _chart_data(series, status_text, _online(status))
     try:
         rendered = await render_client.render(
             "uptime-chart", data, scene=ctx.scene
@@ -68,29 +68,42 @@ async def _maiup(ctx, params) -> None:  # type: ignore[no-untyped-def]
     )
 
 
-def _chart_data(series: dict[str, list[tuple[int, float]]]) -> dict:
+def _online(status: dict) -> bool:
+    services = status.get("services") or []
+    return not any(
+        isinstance(service, dict) and service.get("state") == "down"
+        for service in services
+    )
+
+
+def _chart_data(
+    series: dict[str, list[tuple[int, float]]],
+    status_text: str,
+    online: bool,
+) -> dict:
     tz = ZoneInfo(settings.timezone)
-    result = []
-    for name, points in series.items():
-        result.append(
-            {
-                "name": name,
-                "points": [
-                    {
-                        "timestamp": bucket * 15 * 60,
-                        "time": datetime.fromtimestamp(
-                            bucket * 15 * 60, tz=UTC
-                        )
-                        .astimezone(tz)
-                        .strftime("%H:%M"),
-                        "latency": latency,
-                    }
-                    for bucket, latency in points
-                ],
-            }
-        )
+    points = []
+    named = []
+    for name, values in series.items():
+        named.append({"name": name, "points": values})
+        for bucket, latency in values:
+            points.append(
+                {
+                    "ts": bucket * 15 * 60,
+                    "latencyMs": latency,
+                    "time": datetime.fromtimestamp(
+                        bucket * 15 * 60, tz=UTC
+                    )
+                    .astimezone(tz)
+                    .strftime("%H:%M"),
+                    "name": name,
+                }
+            )
     return {
-        "series": result,
+        "series": points,
+        "namedSeries": named,
+        "statusText": status_text,
+        "online": online,
         "xLabel": f"时间（{settings.timezone}）",
         "yLabel": "延迟（毫秒）",
         "footer": "迪拉熊Bot绘制",

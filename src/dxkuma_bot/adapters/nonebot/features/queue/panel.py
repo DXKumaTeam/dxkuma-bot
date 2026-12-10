@@ -75,7 +75,39 @@ def arcade_text(arcade: dict) -> str:
 
 
 def panel_data(arcades: list[dict]) -> dict:
+    first = arcades[0]
+    latest_arcade = max(
+        (arcade for arcade in arcades if arcade.get("last_action")),
+        key=lambda arcade: arcade["last_action"]["time"],
+        default=None,
+    )
+    latest = (
+        latest_arcade["last_action"]["time"]
+        if latest_arcade is not None
+        else datetime.now(UTC)
+    )
+    last_action = (
+        latest_arcade.get("last_action") if latest_arcade else None
+    )
     return {
+        "arcadeName": first["name"] if len(arcades) == 1 else "本群机厅",
+        "count": sum(arcade["count"] for arcade in arcades),
+        "updatedAt": latest.isoformat(),
+        "members": [
+            {"name": f"{arcade['name']}：{arcade['count']}卡"}
+            for arcade in arcades
+        ],
+        "lastAction": (
+            {
+                "operator": (
+                    f"{last_action.get('group') or '未知群'}::"
+                    f"{last_action.get('operator') or '神秘人'}"
+                ),
+                "before": last_action["before"],
+            }
+            if last_action
+            else None
+        ),
         "arcades": [
             {
                 "name": arcade["name"],

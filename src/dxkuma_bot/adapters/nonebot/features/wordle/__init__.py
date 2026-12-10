@@ -24,7 +24,6 @@ from dxkuma_bot.application.registry import (
     Scene,
     registry,
 )
-from dxkuma_bot.config import settings
 
 from . import game, repo, songs
 from .parse import parse_tip_index
@@ -402,8 +401,13 @@ async def cover(ctx: Ctx, index: int | None) -> None:
     )
     data = {
         "index": target["index"],
-        "coverUrl": songs.jacket_url(target["song_id"]),
-        **geometry,
+        "jacketUrl": songs.jacket_url(target["song_id"]),
+        "crop": {
+            "x": geometry["x"],
+            "y": geometry["y"],
+            "w": geometry["width"],
+            "h": geometry["height"],
+        },
     }
     try:
         rendered = await render_client.render(
@@ -411,7 +415,11 @@ async def cover(ctx: Ctx, index: int | None) -> None:
         )
         image = await inline_image(rendered.content, "封面提示")
     except Exception:
-        image = await inline_image(cropped, "封面提示")
+        try:
+            image = await inline_image(cropped, "封面提示")
+        except Exception:
+            await ctx.send.send_image(cropped)
+            return
     await ctx.send.send(
         markdown=f"第{target['index']}首歌的部分封面是——\r\n{image}"
     )
@@ -450,30 +458,17 @@ async def music(ctx: Ctx, index: int | None) -> None:
     await game.send_audio(payload)
 
 
-async def _guess_rule(event: Event) -> bool:
+async def _early_rule(event: Event) -> bool:
     return bool(event.get_plaintext().strip())
 
 
-_guesses = on_message(rule=_guess_rule, priority=2**9, block=False)
-
-
-async def _early_rule(event: Event) -> bool:
-    text = event.get_plaintext().strip()
-    if not text:
-        return False
-    if event.is_tome():
-        return True
-    return any(text.startswith(p) for p in settings.command_start_set)
-
-
-_guesses_early = on_message(rule=_early_rule, priority=9, block=False)
+_guesses = on_message(rule=_early_rule, priority=2**9, block=False)
 
 
 @_guesses.handle()
-@_guesses_early.handle()
 async def _on_guess(bot: Bot, event: Event, session: Uninfo) -> None:
     text = event.get_plaintext().strip()
-    ctx = await commands.build_ctx(bot, session)
+    ctx = await commands.build_ctx(bot, session, event)
     group_id = ctx.group_id
     if group_id is None:
         return
@@ -491,6 +486,9 @@ async def _on_guess(bot: Bot, event: Event, session: Uninfo) -> None:
             now = int(datetime.now(UTC).timestamp())
             await game.announce_correct(
                 ctx, db, group_id, ctx.user_id, data, now, guesses
+            )
+            await behavior.log_behavior(
+                db, ctx.user_id, "wordle", "guessing", text
             )
             fresh = await repo.build_data(db, group_id)
     await game.send_board(ctx, fresh)
@@ -552,6 +550,8 @@ _group_leave = on_notice(priority=1, block=False)
 
 @_group_leave.handle()
 async def _on_group_leave(event: GroupDelRobotEvent) -> None:
+    if not isinstance(event, GroupDelRobotEvent):
+        return
     async with session_scope() as db:
         group = await resolve_group(db, event.group_openid)
         group_id = group.id

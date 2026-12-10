@@ -7,17 +7,9 @@ from nonebot import on_message
 from nonebot.adapters.qq import Bot, Event
 from nonebot_plugin_uninfo import Uninfo
 
+from dxkuma_bot.adapters.db import repo as behavior
 from dxkuma_bot.adapters.db.repo import session_scope
 from dxkuma_bot.adapters.nonebot.ctx import Ctx
-from dxkuma_bot.adapters.nonebot.features.queue import database as arcades
-from dxkuma_bot.adapters.nonebot.features.queue.panel import (
-    STICKER_DIR,
-    command_rows,
-    count_rows,
-    panel_text,
-    send_panel,
-    send_sticker,
-)
 from dxkuma_bot.adapters.nonebot.send import enter_button, escape_markdown
 from dxkuma_bot.application import actions, commands, menus
 from dxkuma_bot.application.registry import (
@@ -27,6 +19,16 @@ from dxkuma_bot.application.registry import (
     Param,
     Scene,
     registry,
+)
+
+from . import database as arcades
+from .panel import (
+    STICKER_DIR,
+    command_rows,
+    count_rows,
+    panel_text,
+    send_panel,
+    send_sticker,
 )
 
 REGISTER_ERROR = "机厅名不能是空的，试试“注册机厅”+机厅名mai~"
@@ -57,7 +59,7 @@ registry.page(
         parent="root.group",
         scenes=frozenset({Scene.GROUP}),
         buttons=(
-            Button(action="status", label="刷新状态"),
+            Button(action="status", label="机厅状态"),
             Button(action="enter", label="绑定机厅", enter_text="绑定机厅 "),
             Button(action="enter", label="注册机厅", enter_text="注册机厅 "),
             Button(action="enter", label="搜索机厅", enter_text="搜索机厅 "),
@@ -104,8 +106,6 @@ def parse_change(text: str) -> tuple[str, str, int] | None:
     else:
         action_str = None
         word = word_part
-    if not word:
-        return None
     match action_str:
         case "加" | "＋" | "+":
             action = "add"
@@ -115,6 +115,8 @@ def parse_change(text: str) -> tuple[str, str, int] | None:
             action = "set"
         case _:
             return None
+    if not word and action != "set":
+        return None
     return word, action, num
 
 
@@ -351,43 +353,51 @@ async def _remove_alias(ctx, params) -> None:  # type: ignore[no-untyped-def]
     await ctx.send.text("迪拉熊帮你删除了这个别名mai~")
 
 
-async def _list_count(ctx: Ctx, text: str) -> None:
+async def _list_count(ctx: Ctx, text: str) -> bool:
     group_id = ctx.group_id
     if group_id is None:
-        return
+        return False
     prefix = parse_list_prefix(text)
     if prefix is None:
-        return
+        return False
     async with session_scope() as db:
         if prefix and prefix.casefold() not in ("机厅", "jt", "看看"):
             ids = await arcades.search_bound(db, group_id, prefix)
             if len(ids) != 1:
-                return
+                return False
         else:
             ids = await arcades.bound_ids(db, group_id)
         if not ids:
-            return
+            return False
         arcade_list = await arcades.get_arcades(db, ids)
     if not arcade_list:
-        return
+        return False
     await ctx.send.send(markdown=escape_markdown(panel_text(arcade_list)))
+    return True
 
 
-async def _change_count(ctx: Ctx, text: str) -> None:
+async def _change_count(ctx: Ctx, text: str) -> bool:
     group_id = ctx.group_id
     if group_id is None:
-        return
+        return False
     parsed = parse_change(text)
     if parsed is None:
-        return
+        return False
     word, action, num = parsed
     async with session_scope() as db:
-        matches = await arcades.search_bound(db, group_id, word)
-        if len(matches) != 1:
-            return
+        if word:
+            matches = await arcades.search_bound(db, group_id, word)
+            if len(matches) != 1:
+                return False
+            arcade_id = matches[0]
+        else:
+            ids = await arcades.bound_ids(db, group_id)
+            if len(ids) != 1:
+                return False
+            arcade_id = ids[0]
         arcade = await arcades.do_action(
             db,
-            matches[0],
+            arcade_id,
             action,
             group_id,
             ctx.user_id,
@@ -395,10 +405,11 @@ async def _change_count(ctx: Ctx, text: str) -> None:
             num,
         )
     if not arcade:
-        return
+        return False
     await ctx.send.text(
         f"迪拉熊帮你把{arcade['name']}的卡数改成了{arcade['count']}mai~"
     )
+    return True
 
 
 async def _count_rule(event: Event) -> bool:
@@ -414,11 +425,18 @@ _count_handler = on_message(
 @_count_handler.handle()
 async def _on_count(bot: Bot, event: Event, session: Uninfo) -> None:
     text = event.get_plaintext().strip()
-    ctx = await commands.build_ctx(bot, session)
+    ctx = await commands.build_ctx(bot, session, event)
     if CHANGE_RE.search(text):
-        await _change_count(ctx, text)
-        return
-    await _list_count(ctx, text)
+        done = await _change_count(ctx, text)
+        subcommand = "change_count"
+    else:
+        done = await _list_count(ctx, text)
+        subcommand = "list_count"
+    if done:
+        async with session_scope() as db:
+            await behavior.log_behavior(
+                db, ctx.user_id, "queue", subcommand, text
+            )
 
 
 async def _resolve_arcade(ctx: Ctx, args: dict) -> str | None:

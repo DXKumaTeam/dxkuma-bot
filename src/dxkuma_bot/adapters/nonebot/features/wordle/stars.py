@@ -7,6 +7,7 @@ from zoneinfo import ZoneInfo
 
 import numpy as np
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from dxkuma_bot.adapters.db.models import (
@@ -39,10 +40,16 @@ async def _claim_daily_bonus(
     )
     if exists is not None:
         return False
-    session.add(
-        StarDailyBonus(owner_id=owner_id, reward_date=reward_date)
-    )
-    await session.flush()
+    try:
+        async with session.begin_nested():
+            session.add(
+                StarDailyBonus(
+                    owner_id=owner_id, reward_date=reward_date
+                )
+            )
+            await session.flush()
+    except IntegrityError:
+        return False
     return True
 
 
@@ -51,9 +58,16 @@ async def _balance_row(
 ) -> StarBalance:
     row = await session.get(StarBalance, owner_id)
     if row is None:
-        row = StarBalance(owner_id=owner_id, balance=INITIAL_STAR_BALANCE)
-        session.add(row)
-        await session.flush()
+        try:
+            async with session.begin_nested():
+                row = StarBalance(
+                    owner_id=owner_id, balance=INITIAL_STAR_BALANCE
+                )
+                session.add(row)
+                await session.flush()
+        except IntegrityError:
+            row = await session.get(StarBalance, owner_id)
+        assert row is not None
     return row
 
 

@@ -39,22 +39,29 @@ def make_registry() -> Registry:
     return reg
 
 
+def _intent(reg: Registry, text: str) -> Entry:
+    entry = reg.find_intent(text, prefix=PREFIX)
+    assert entry is not None
+    return entry
+
+
 def test_fullmatch_for_paramless() -> None:
     reg = make_registry()
-    assert reg.find_intent("dlx rank", prefix=PREFIX).id == "rank"
+    assert _intent(reg, "dlx rank").id == "rank"
     assert reg.find_intent("dlx rank 2", prefix=PREFIX) is None
 
 
 def test_alias_needs_param_boundary() -> None:
     reg = make_registry()
-    assert reg.find_intent("dlx rank", prefix=PREFIX).id == "rank"
-    assert reg.find_intent("dlx b50", prefix=PREFIX).id == "bests"
-    assert reg.find_intent("dlx b50 12", prefix=PREFIX).id == "bests"
+    assert _intent(reg, "dlx rank").id == "rank"
+    assert _intent(reg, "dlx b50").id == "bests"
+    assert _intent(reg, "dlx b50 12").id == "bests"
 
 
 def test_parse() -> None:
     reg = make_registry()
     entry = reg.entry_by_id("xx")
+    assert entry is not None
     assert reg.parse(entry, "dlx xx50 13", prefix=PREFIX) == {"star": "13"}
     assert reg.parse(entry, "dlx xx50", prefix=PREFIX) is None
 

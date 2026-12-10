@@ -54,18 +54,18 @@ INDEX_DIFFICULTY = "绿黄红紫白"
 SONG_TYPE_RENDER = {"standard": 0, "dx": 2, "utage": 3}
 COMBO_BITS = {
     "none": 0,
-    "fc": 2,
-    "fcp": 3,
-    "ap": 4,
-    "app": 5,
+    "fc": 1,
+    "fcp": 2,
+    "ap": 3,
+    "app": 4,
 }
 SYNC_BITS = {
     "none": 0,
     "sync": 1,
-    "fs": 3,
-    "fsp": 7,
-    "fsd": 11,
-    "fsdp": 15,
+    "fs": 2,
+    "fsp": 3,
+    "fsd": 4,
+    "fsdp": 5,
 }
 RANK_INDEX = {
     "d": 0,
@@ -165,6 +165,19 @@ DX_RATING_RANKS = (
     (14500, "Gold"),
     (15000, "Platinum"),
 )
+DX_RATING_NAMES = [
+    "White",
+    "Blue",
+    "Green",
+    "Yellow",
+    "Red",
+    "Purple",
+    "Bronze",
+    "Silver",
+    "Gold",
+    "Platinum",
+    "Rainbow",
+]
 RATING_FACTORS = {
     0: 0.0,
     1: 50.0,
@@ -180,6 +193,7 @@ RATING_FACTORS = {
     11: 99.5,
     12: 100.0,
     13: 100.5,
+    14: 100.5,
 }
 VERSION_MAP: dict[str, frozenset[str]] = {
     "真": frozenset({"maimai", "maimai PLUS"}),
@@ -325,7 +339,9 @@ async def _get_data(key: str, url: str | URL, params: dict | None = None) -> Any
                     continue
                 etag = response.headers.get("etag")
                 if etag:
-                    await asyncio.to_thread(etag_path.parent.mkdir, parents=True)
+                    await asyncio.to_thread(
+                        etag_path.parent.mkdir, parents=True, exist_ok=True
+                    )
                     await asyncio.to_thread(etag_path.write_text, etag, "utf-8")
                 try:
                     result = await asyncio.to_thread(response.json)
@@ -525,6 +541,7 @@ def _make_df_song(
             "bpm": song.get("bpm", 0),
             "release_date": "",
             "from": _version_floor_title(sorted_versions, song.get("version")),
+            "version_number": song.get("version", 0),
             "is_new": False,
         },
     }
@@ -554,15 +571,13 @@ async def get_chart_stats() -> dict:
 
 
 def current_version_title(song_list: list[dict]) -> str:
-    versions: list[tuple[int, str]] = []
-    seen: set[str] = set()
+    latest = (-1, "")
     for song in song_list:
-        title = song.get("basic_info", {}).get("from", "")
-        if not title or title in seen:
-            continue
-        seen.add(title)
-        versions.append((len(versions), title))
-    return versions[-1][1] if versions else ""
+        basic = song.get("basic_info", {})
+        number = integer(basic.get("version_number"), -1)
+        if number >= latest[0] and basic.get("from"):
+            latest = (number, basic["from"])
+    return latest[1]
 
 
 def chart_state(stats: dict, song_id: str, index: int) -> dict:
@@ -646,6 +661,110 @@ async def aliases_for_song(song_id: int) -> list[str]:
     return [alias for alias, value in pairs if value == song_id]
 
 
+async def fuzzy_alias_ids(name: str) -> list[int]:
+    pairs = await get_alias_pairs()
+    folded = name.casefold()
+    return [song_id for alias, song_id in pairs if folded in alias.casefold()]
+
+
+async def find_song_ids_by_alias(name: str, song_list: list[dict]) -> list[str]:
+    matched = [
+        song["id"]
+        for song in song_list
+        if name.casefold() == song["title"].casefold() or name == song["id"]
+    ]
+    if matched:
+        return matched
+    return [str(song_id) for song_id in await fuzzy_alias_ids(name)]
+
+
+def _check_type(song_info: dict, music_type: str | None) -> bool:
+    if not music_type:
+        return True
+    folded = music_type.casefold()
+    if folded == "dx":
+        return song_info["type"] == "DX"
+    if folded in ("sd", "标", "标准"):
+        return song_info["type"] == "SD"
+    if music_type == "宴":
+        return song_info["basic_info"]["genre"] == "宴会場"
+    return False
+
+
+async def get_info_by_name(
+    name: str, music_type: str | None, song_list: list[dict]
+) -> dict | set[str] | None:
+    rep_ids = await find_song_ids_by_alias(name, song_list)
+    if not rep_ids:
+        return None
+    song_index = {song["id"]: song for song in song_list}
+    if music_type or name not in rep_ids:
+        for song_id in rep_ids.copy():
+            id_int = int(song_id)
+            song_info = song_index.get(song_id)
+            if song_info is None:
+                other_id = (
+                    str(id_int + 10000)
+                    if id_int < 10000
+                    else str(id_int % 10000)
+                )
+                song_info = song_index.get(other_id)
+                if song_info is None or not _check_type(song_info, music_type):
+                    continue
+                rep_ids.append(other_id)
+                continue
+            if not _check_type(song_info, music_type):
+                rep_ids.remove(song_id)
+                continue
+            if song_info["basic_info"]["genre"] == "宴会場":
+                continue
+            if song_info["type"] == "DX":
+                other_id = str(id_int % 10000)
+            elif song_info["type"] == "SD":
+                other_id = str(id_int + 10000)
+            else:
+                continue
+            if other_id in rep_ids:
+                continue
+            other_info = song_index.get(other_id)
+            if other_info is not None and _check_type(other_info, music_type):
+                rep_ids.append(other_id)
+        if not rep_ids:
+            return None
+        if len(rep_ids) > 1:
+            output: set[str] = set()
+            found: dict | None = None
+            for song_id in sorted(rep_ids, key=int):
+                song_info = song_index.get(song_id)
+                if song_info is None:
+                    continue
+                found = song_info
+                output.add(f"{song_info['id']}：{song_info['title']}")
+            if found is None:
+                return None
+            return output if len(output) > 1 else found
+        return song_index.get(rep_ids[0])
+    return song_index.get(name)
+
+
+def music_type_of(raw: str | None) -> tuple[str | None, int]:
+    if not raw:
+        return None, 0
+    value = raw.strip()
+    folded = value.casefold()
+    if folded in ("1p", "左"):
+        return "宴", 0
+    if folded in ("2p", "右"):
+        return "宴", 1
+    if folded == "宴":
+        return "宴", 0
+    if folded == "dx":
+        return "dx", 0
+    if folded in ("sd", "标", "标准"):
+        return "sd", 0
+    return None, 0
+
+
 def _to_fraction(value: float | str | Fraction) -> Fraction:
     if isinstance(value, Fraction):
         return value
@@ -679,14 +798,18 @@ def integer(value: Any, default: int = 0) -> int:
 
 
 def song_type(value: Any, *, rendered: bool = False) -> int:
-    if rendered and value in (0, 2, 3):
-        return int(value)
     if isinstance(value, str):
         key = value.casefold()
         if key in SONG_TYPE_RENDER:
             return SONG_TYPE_RENDER[key]
         if key in ("sd", "standard", "标准"):
             return 0
+        if rendered and key.isdigit():
+            number = int(key)
+            if number in (0, 2, 3):
+                return number
+    elif rendered and value in (0, 2, 3):
+        return int(value)
     number = integer(value, -1)
     if number == 0:
         return 0
@@ -714,15 +837,27 @@ def rank_index(value: Any) -> int:
 
 
 def combo_bits(value: Any) -> int:
+    """Normalize a flag ("fc"/"app") or raw bit mask to the renderer index."""
     if isinstance(value, str):
         return COMBO_BITS.get(value.casefold(), 0)
-    return min(max(integer(value), 0), 4)
+    raw = integer(value)
+    if raw & 4:
+        return 4 if raw & 1 else 3
+    if raw & 2:
+        return 2 if raw & 1 else 1
+    return 0
 
 
 def sync_bits(value: Any) -> int:
+    """Normalize a flag ("sync"/"fsdp") or raw bit mask to the renderer index."""
     if isinstance(value, str):
         return SYNC_BITS.get(value.casefold(), 0)
-    return min(max(integer(value), 0), 5)
+    raw = integer(value)
+    if raw & 1:
+        if raw & 2:
+            return 2 + (1 if raw & 4 else 0) + (2 if raw & 8 else 0)
+        return 1
+    return 0
 
 
 def jacket_url(song_id: int) -> str:
@@ -886,12 +1021,7 @@ async def normalize_records(records: list[dict]) -> list[dict]:
     return result
 
 
-def record_card(
-    record: dict, tags: list[str], sn: int, *, fit_level: bool = False
-) -> dict:
-    extra = record["extra"]
-    if fit_level:
-        extra = record["level_value"]
+def record_card(record: dict, tags: list[str], sn: int) -> dict:
     return {
         "difficulty": record["difficulty"],
         "songId": record["song_id"],
@@ -906,7 +1036,7 @@ def record_card(
         "comboFlag": record["combo"],
         "syncFlag": record["sync"],
         "dxRating": record["dx_rating"],
-        "extraInfo": truncate_int(extra),
+        "extraInfo": truncate_int(record["extra"]),
         "tags": list(tags),
         "sn": sn,
         "jacketUrl": record["jacket_url"],
@@ -927,6 +1057,11 @@ def page_user(user: dict) -> dict:
     if isinstance(user.get("user"), dict):
         user = user["user"]
     rating = integer(user.get("dxRating", user.get("dx_rating")))
+    raw_rank = user.get("ratingRank", user.get("rating_rank"))
+    if raw_rank is None:
+        rating_rank = dx_rating_rank(rating)
+    else:
+        rating_rank = _enum_string(raw_rank, DX_RATING_NAMES, "White")
     icon = integer(user.get("iconId", user.get("icon_id")))
     plate = integer(user.get("plateId", user.get("plate_id")))
     frame = integer(user.get("frameId", user.get("frame_id")))
@@ -940,7 +1075,7 @@ def page_user(user: dict) -> dict:
     return {
         "name": str(user.get("name", "未知玩家")),
         "dxRating": rating,
-        "ratingRank": str(user.get("ratingRank") or dx_rating_rank(rating)),
+        "ratingRank": rating_rank,
         "titleColor": color,
         "title": str(user.get("title", "")),
         "gradeRank": _enum_string(
@@ -983,13 +1118,19 @@ def extract_records(payload: Any) -> list[dict]:
 
 def song_base(song: dict) -> dict:
     song_id = integer(song.get("id"))
+    if song.get("basic_info", {}).get("genre") == "宴会場":
+        song_kind = 3
+    elif song.get("type") == "SD":
+        song_kind = 0
+    else:
+        song_kind = 2
     return {
         "songId": song_id,
         "title": song.get("title", ""),
         "artist": song.get("basic_info", {}).get("artist", ""),
         "bpm": integer(song.get("basic_info", {}).get("bpm")),
         "genre": song.get("basic_info", {}).get("genre", ""),
-        "type": 0 if song.get("type") == "SD" else song_type(song.get("type")),
+        "type": song_kind,
         "versionTitle": song.get("basic_info", {}).get("from", ""),
         "jacketUrl": jacket_url(song_id),
     }

@@ -3,10 +3,11 @@ from __future__ import annotations
 import random
 import re
 
-from dxkuma_bot.adapters.nonebot.features.gallery_picture import helpers
 from dxkuma_bot.application import commands
 from dxkuma_bot.application.registry import Entry, Scene
 from dxkuma_bot.config import settings
+
+from ..gallery_picture import helpers
 
 _GROUP = frozenset({Scene.GROUP})
 

@@ -6,7 +6,6 @@ from sqlalchemy import func, select
 
 from dxkuma_bot.adapters.db.models import BvidRecord
 from dxkuma_bot.adapters.db.repo import session_scope
-from dxkuma_bot.adapters.nonebot.features.gallery_picture import helpers
 from dxkuma_bot.adapters.nonebot.send import (
     escape_markdown,
     image_line,
@@ -21,6 +20,8 @@ from dxkuma_bot.application.registry import (
     Scene,
     registry,
 )
+
+from ..gallery_picture import helpers
 
 RAND_VIDEO = Entry(
     id="gallery.video",

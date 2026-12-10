@@ -4,10 +4,11 @@ from sqlalchemy import func, select
 
 from dxkuma_bot.adapters.db.models import BvidRecord, Identity, RankingRecord
 from dxkuma_bot.adapters.db.repo import session_scope
-from dxkuma_bot.adapters.nonebot.features.gallery_picture import helpers
 from dxkuma_bot.adapters.nonebot.send import escape_markdown
 from dxkuma_bot.application import commands
 from dxkuma_bot.application.registry import Entry, Scene
+
+from ..gallery_picture import helpers
 
 UNKNOWN_NICKNAME = "神秘人"
 TOP_COUNT = 5
@@ -54,7 +55,7 @@ async def _rank(ctx, params) -> None:  # type: ignore[no-untyped-def]
             RankingRecord.week_key == key
         )
         rows = (await db.execute(stmt)).all()
-    rows.sort(key=lambda row: row[1], reverse=True)
+    rows = sorted(rows, key=lambda row: row[1], reverse=True)
     top = rows[:TOP_COUNT]
     names = await _names([row[0] for row in top])
 

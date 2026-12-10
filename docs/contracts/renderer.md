@@ -34,15 +34,15 @@
 
 精确 required/limits 由渲染器 openapi 落定，下列字段为 bot 侧会发送的全集：
 
-- `MenuPosterData`：`title`、`scene`（group|c2c）、可选 `subtitle`。
-- `SettingPickerData`：`kind`（frame|plate|icon）、`selected`、`items[{id,name,imageUrl}]`（≤25）。
-- `GalleryCaptionData`：`itemId`、`likeCount`、`thumbnailUrl`、`nsfw`。
-- `QueuePanelData`：`arcadeName`、`count`、`updatedAt`、`members[{name}]`、可选 `lastAction{operator,before}`。
-- `WordleBoardData`：`openedChars[{char,owner}]`、`used{pic,aud,opc}`、`contents[{index,titleMasked,isCorrect}]`、可选 `lockedBy`。
-- `WordleRankData`：`rows[{name,score,isGuesser}]`、`scope`、`period`。
-- `CheckReportData`：`playerName`、`total`、`flagged[{song,level,achievements,delta}]`、`elapsedMs`。
-- `UptimeChartData`：`series[{ts,latencyMs}]`、`statusText`、`online`。
-- `CoverCropData`：`jacketUrl`、`crop{x,y,w,h}`。
+- `MenuPosterData`：`title`、`scene`（group|c2c）。
+- `SettingPickerData`：`kind`（frame|plate|icon）、`label`、`title`、`items[{id,name,url}]`（≤25）。
+- `GalleryCaptionData`：`item_id`、`poll`、`image_url`。
+- `QueuePanelData`：`arcades[{name,count,actionTimes,aliases,lines[]}]`、`timezone`。
+- `WordleBoardData`：`openedChars[{char}]`、`used{pic,aud,opc}`、`contents[{index,titleMasked,isCorrect}]`、`opened[]`、`rows[{index,display,opened,correct,tips,pictures,audio,characters}]`、`timezone`。
+- `WordleRankData`：`rows[{rank,name,score,times,isGuesser}]`、`entries`（同 rows）、`scope`、`period`、`onBoardRate`、`footer`。
+- `CheckReportData`：`total`、`flagged[{id,title,diff,ra,achievements}]`、`flaggedCount`、`normalPercent`、`elapsed`、`averageMs`、`disclaimer`。
+- `UptimeChartData`：`series[{name,points[{timestamp,time,latency}]}]`、`xLabel`、`yLabel`、`footer`。
+- `CoverCropData`：`index`、`coverUrl`、`x`、`y`、`width`、`height`、`coverWidth`、`coverHeight`——`x/y/width/height` 为原图坐标，渲染器按 `coverUrl` 取图并在原位拼回局部块。
 
 ## 错误
 

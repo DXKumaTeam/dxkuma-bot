@@ -15,7 +15,6 @@ from nonebot.rule import Rule
 from PIL import Image as PILImage
 
 from dxkuma_bot.adapters.nonebot.ctx import Ctx
-from dxkuma_bot.adapters.nonebot.features.gallery_picture import helpers
 from dxkuma_bot.adapters.nonebot.send import (
     SendContext,
     escape_markdown,
@@ -24,6 +23,8 @@ from dxkuma_bot.adapters.nonebot.send import (
 )
 from dxkuma_bot.adapters.storage import upload_static_image
 from dxkuma_bot.config import settings
+
+from ..gallery_picture import helpers
 
 
 def _ctx_for(bot: Bot, event: Event) -> Ctx:

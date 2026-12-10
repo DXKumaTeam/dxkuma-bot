@@ -1,8 +1,9 @@
 from __future__ import annotations
 
 from dxkuma_bot.adapters.db.repo import user_hash
-from dxkuma_bot.adapters.nonebot.features.gallery_picture import helpers
 from dxkuma_bot.application import actions
+
+from ..gallery_picture import helpers
 
 
 @actions.action("page.gallery", "like")

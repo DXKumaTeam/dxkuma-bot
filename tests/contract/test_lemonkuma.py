@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from collections.abc import Iterator
+
 import httpx2
 import pytest
 
@@ -7,7 +9,7 @@ from .mock_services import LemonkumaMock
 
 
 @pytest.fixture
-def lemon() -> LemonkumaMock:
+def lemon() -> Iterator[LemonkumaMock]:
     mock = LemonkumaMock().start()
     yield mock
     mock.stop()

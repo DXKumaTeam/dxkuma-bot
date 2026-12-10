@@ -22,7 +22,9 @@ def _entry(entry_id: str, alias: str, *, bypass: bool = False, param: bool = Fal
 def test_prefix_required_by_default() -> None:
     _entry("t.rank", "trank")
     assert find_intent("trank", scene=Scene.GROUP) is None
-    assert find_intent("dlx trank", scene=Scene.GROUP).id == "t.rank"  # type: ignore[union-attr]
+    found = find_intent("dlx trank", scene=Scene.GROUP)
+    assert found is not None
+    assert found.id == "t.rank"
 
 
 def test_bypass_allows_bare() -> None:

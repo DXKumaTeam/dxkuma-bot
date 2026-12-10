@@ -57,25 +57,29 @@ def _chart_data(
     names: dict[int, str],
     ratio: Fraction,
 ) -> dict:
-    entries = []
+    rows = []
     current_score = Fraction()
     current_index = 0
     for index, (owner_id, achi, times) in enumerate(leaderboard, start=1):
         if achi < current_score or current_score <= 0:
             current_index = index
             current_score = achi
-        entries.append(
+        rows.append(
             {
                 "rank": current_index,
                 "name": names.get(owner_id, "神秘人"),
-                "accuracy": format_percent(achi, 4),
+                "score": format_percent(achi, 4),
                 "times": times,
+                "isGuesser": True,
             }
         )
     return {
-        "entries": entries,
+        "rows": rows,
+        "scope": "global",
+        "period": "7d",
         "onBoardRate": format_percent(ratio, 4),
         "footer": FOOTER,
+        "entries": rows,
     }
 
 

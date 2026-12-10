@@ -5,7 +5,6 @@ import contextlib
 from dxkuma_bot.adapters.db import repo
 from dxkuma_bot.adapters.db.repo import session_scope
 from dxkuma_bot.adapters.http.renderer import render_client
-from dxkuma_bot.adapters.nonebot.features.gallery_picture import helpers
 from dxkuma_bot.adapters.nonebot.send import (
     enter_button,
     escape_markdown,
@@ -22,6 +21,7 @@ from dxkuma_bot.application.registry import (
     registry,
 )
 
+from ..gallery_picture import helpers as stickers
 from . import helpers as lxns
 
 SPECS = {
@@ -59,7 +59,6 @@ def _match(items: list[dict], word: str) -> list[dict]:
 async def _send_picker(
     ctx, kind: str, items: list[dict], heading: str
 ) -> None:  # type: ignore[no-untyped-def]
-    label = SPECS[kind][0]
     shown = items[:MATCH_LIMIT]
     rows: list[list] = []
     row: list = []
@@ -76,13 +75,23 @@ async def _send_picker(
     note = ""
     if len(items) > MATCH_LIMIT:
         note = f"（还有{len(items) - MATCH_LIMIT}个没显示，可以打名字精确找mai~）"
-    data = {"kind": kind, "label": label, "title": heading, "items": shown}
+    async with session_scope() as db:
+        config = await repo.get_config(db, ctx.user_id)
+        selected = getattr(config, kind)
+    data = {
+        "kind": kind,
+        "selected": selected,
+        "items": [
+            {"id": item["id"], "name": item["name"], "imageUrl": item["url"]}
+            for item in shown
+        ],
+    }
     try:
         rendered = await render_client.render(
             "setting-picker",
             data,
             cache_key=(
-                f"setting-picker:{kind}:"
+                f"setting-picker:{kind}:{selected}:"
                 + ",".join(str(item["id"]) for item in shown)
             ),
             scene=ctx.scene,
@@ -126,7 +135,7 @@ async def _pick(
         return
     found = _match(items, word)
     if not found:
-        await helpers.send_sticker(
+        await stickers.send_sticker(
             ctx, f"迪拉熊没有找到这个{label}mai~", "struggle.png"
         )
         return
@@ -151,7 +160,7 @@ async def _set_source(ctx, source: str) -> None:  # type: ignore[no-untyped-def]
         if not same:
             config.source = source
     if same:
-        await helpers.send_sticker(ctx, "你已经在使用这个数据源了mai~", "struggle.png")
+        await stickers.send_sticker(ctx, "你已经在使用这个数据源了mai~", "struggle.png")
         return
     await ctx.send.text("迪拉熊帮你更换好啦~")
 

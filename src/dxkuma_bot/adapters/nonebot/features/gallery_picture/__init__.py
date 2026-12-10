@@ -84,7 +84,12 @@ async def _random_picture(ctx, params) -> None:  # type: ignore[no-untyped-def]
     value = helpers.item_id(content)
     url = await upload_bytes(content, "gallery")
     poll = await helpers.poll_count(value)
-    data = {"item_id": value, "poll": poll, "image_url": url}
+    data = {
+        "itemId": value,
+        "likeCount": poll,
+        "thumbnailUrl": url,
+        "nsfw": count_type == "nsfw",
+    }
     try:
         rendered = await render_client.render("gallery-caption", data, scene="group")
         markdown = await inline_image(rendered.content, value)
@@ -98,7 +103,7 @@ async def _random_picture(ctx, params) -> None:  # type: ignore[no-untyped-def]
         args={"item_id": value},
         uid=ctx.user_id,
     )
-    button = action_button("点赞", payload, uid=ctx.openid)
+    button = action_button("👍点赞", payload, uid=ctx.openid)
     message_id = await ctx.send.send(markdown=markdown, keyboard_rows=[[button]])
     if message_id:
         await helpers.register_message(ctx.group_id, message_id, value)

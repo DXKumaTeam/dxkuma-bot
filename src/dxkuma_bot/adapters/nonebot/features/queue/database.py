@@ -10,6 +10,7 @@ import secrets
 from datetime import UTC, date, datetime, timedelta, timezone
 
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from dxkuma_bot.adapters.db.models import (
@@ -59,10 +60,19 @@ async def create(session: AsyncSession, name: str) -> str | None:
     if await get_arcade_id(session, name):
         return None
     arcade_id = secrets.token_urlsafe(15)
-    session.add(
-        Arcade(arcade_id=arcade_id, name=name, count=0, action_times=0)
-    )
-    await session.flush()
+    try:
+        async with session.begin_nested():
+            session.add(
+                Arcade(
+                    arcade_id=arcade_id,
+                    name=name,
+                    count=0,
+                    action_times=0,
+                )
+            )
+            await session.flush()
+    except IntegrityError:
+        return None
     return arcade_id
 
 
@@ -77,8 +87,14 @@ async def bind(
     )
     if exists:
         return False
-    session.add(ArcadeBinding(arcade_id=arcade_id, group_id=group_id))
-    await session.flush()
+    try:
+        async with session.begin_nested():
+            session.add(
+                ArcadeBinding(arcade_id=arcade_id, group_id=group_id)
+            )
+            await session.flush()
+    except IntegrityError:
+        return False
     return True
 
 
@@ -179,8 +195,12 @@ async def add_alias(
     )
     if exists:
         return False
-    session.add(ArcadeAlias(arcade_id=arcade_id, alias=alias))
-    await session.flush()
+    try:
+        async with session.begin_nested():
+            session.add(ArcadeAlias(arcade_id=arcade_id, alias=alias))
+            await session.flush()
+    except IntegrityError:
+        return False
     return True
 
 
