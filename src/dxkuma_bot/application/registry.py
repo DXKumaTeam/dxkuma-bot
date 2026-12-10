@@ -63,6 +63,7 @@ class Entry:
     admin: bool = False
     panel: bool = False
     description: str = ""
+    trailing_error: str = "命令后面这部分迪拉熊看不懂呢，要不要检查一下格式mai~"
 
 
 class RegistryError(Exception):
@@ -86,8 +87,32 @@ class Registry:
             raise RegistryError(f"page {page.id} exceeds {MAX_BUTTONS} buttons")
         self._pages[page.id] = page
 
+    def entries(self) -> list[Entry]:
+        return list(self._entries.values())
+
     def entry_by_id(self, entry_id: str) -> Entry | None:
         return self._entries.get(entry_id)
+
+    def page_by_id(self, page_id: str) -> MenuPage | None:
+        return self._pages.get(page_id)
+
+    def alias_rest(self, entry: Entry, body: str) -> str | None:
+        for alias in entry.aliases:
+            match = re.match(rf"(?:{alias})", body)
+            if match:
+                return body[match.end() :]
+        return None
+
+    def intent_matches(self, entry: Entry, body: str) -> bool:
+        rest = self.alias_rest(entry, body)
+        if rest is None:
+            return False
+        if not rest.strip():
+            return True
+        if not entry.params:
+            return False
+        match = entry.params[0].regex().match(rest.lstrip())
+        return bool(match and match.end() > 0)
 
     def pages_for(self, scene: Scene) -> list[MenuPage]:
         return sorted(
@@ -102,7 +127,13 @@ class Registry:
         return None
 
     def parse(self, entry: Entry, text: str, *, prefix: str) -> dict[str, str] | None:
-        rest = self._strip_alias(entry, text, prefix=prefix)
+        body = text.lstrip()
+        if prefix and body.startswith(prefix):
+            body = body[len(prefix) :].lstrip()
+        return self.parse_body(entry, body)
+
+    def parse_body(self, entry: Entry, body: str) -> dict[str, str] | None:
+        rest = self.alias_rest(entry, body)
         if rest is None:
             return None
         rest = rest.lstrip()

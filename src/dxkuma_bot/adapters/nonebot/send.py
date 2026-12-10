@@ -1,0 +1,181 @@
+from __future__ import annotations
+
+import io
+import time
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from nonebot.adapters.qq import Bot
+from nonebot.adapters.qq import MessageSegment as QQSegment
+from nonebot.adapters.qq.models import Message as QQMessage
+from nonebot.adapters.qq.models import MessageCard, MessageCardContent
+from nonebot_plugin_alconna import (
+    At,
+    Button,
+    Image,
+    Keyboard,
+    Markdown,
+    Text,
+    UniMessage,
+)
+from PIL import Image as PILImage
+
+from dxkuma_bot.adapters.http.renderer import render_client
+from dxkuma_bot.adapters.storage import upload_bytes, upload_static_image
+from dxkuma_bot.application.payload import Payload
+
+MAX_SIDE = 500
+PASSIVE_LIMIT = 5
+
+
+def escape_markdown(text: str) -> str:
+    for ch in ("\\", "*", "_", "[", "]", "(", ")", "~", "`", "!"):
+        text = text.replace(ch, f"\\{ch}")
+    return text
+
+
+def scaled_size(width: int, height: int, max_side: int = MAX_SIDE) -> tuple[int, int]:
+    if max(width, height) <= max_side:
+        return width, height
+    ratio = max_side / max(width, height)
+    return max(1, round(width * ratio)), max(1, round(height * ratio))
+
+
+def image_line(alt: str, url: str, width: int, height: int) -> str:
+    return f"![{escape_markdown(alt)} #{width}px #{height}px]({url})"
+
+
+async def inline_image(content: bytes, alt: str = "图") -> str:
+    with PILImage.open(io.BytesIO(content)) as im:
+        width, height = scaled_size(*im.size)
+    url = await upload_bytes(content, "render")
+    return image_line(alt, url, width, height)
+
+
+@dataclass
+class Panel:
+    markdown: str
+    rows: list[list[Button]] = field(default_factory=list)
+
+
+def action_button(
+    label: str, payload: Payload, *, admin: bool = False, uid: str | None = None
+) -> Button:
+    token = payload.encode(_key())
+    permission = [At("user", uid)] if uid else None
+    return Button("action", id=f"menu:{token}", label=label, permission=permission)
+
+
+def enter_button(label: str, command: str) -> Button:
+    return Button("enter", label=label, text=command)
+
+
+def link_button(label: str, url: str) -> Button:
+    return Button("link", label=label, url=url)
+
+
+def _key() -> str:
+    from dxkuma_bot.config import settings
+
+    return settings.payload_hmac_key
+
+
+def keyboard(rows: list[list[Button]]) -> Keyboard:
+    return Keyboard(buttons=rows)
+
+
+@dataclass
+class SendContext:
+    bot: Bot
+    openid: str
+    group_openid: str | None
+    scene: str
+    reply_id: str | None = None
+    sent: int = 0
+    started: float = field(default_factory=time.monotonic)
+
+    def _budget_ok(self) -> bool:
+        if time.monotonic() - self.started > 300:
+            self.sent = 0
+            self.started = time.monotonic()
+        return self.sent < PASSIVE_LIMIT
+
+    async def send(
+        self,
+        *,
+        markdown: str | None = None,
+        text: str | None = None,
+        image: bytes | Path | None = None,
+        keyboard_rows: list[list[Button]] | None = None,
+        at_sender: bool = True,
+        card: MessageCardContent | None = None,
+    ) -> None:
+        if card is not None:
+            await self._send_card(card)
+            return
+        segments: list = []
+        if at_sender and self.openid:
+            segments.append(At("user", self.openid))
+        if image is not None:
+            if isinstance(image, Path):
+                segments.append(Image(path=str(image)))
+            else:
+                segments.append(Image(raw=image))
+        body = markdown if markdown is not None else escape_markdown(text or "")
+        if body:
+            segments.append(Markdown(content=body))
+        if keyboard_rows:
+            segments.append(keyboard(keyboard_rows))
+        message = UniMessage(segments)
+        if self.scene == "group" and self.group_openid:
+            await message.send(at_sender=False)
+        else:
+            await message.send()
+
+    async def _send_card(self, card: MessageCardContent) -> None:
+        segment = QQSegment.card(MessageCard(type="tuwen", content=card))
+        message = QQMessage(segment)
+        if self.scene == "group" and self.group_openid:
+            await self.bot.send_to_group(
+                group_openid=self.group_openid, message=message
+            )
+        else:
+            await self.bot.send_to_c2c(openid=self.openid, message=message)
+
+    async def text(self, text: str, *, at_sender: bool = True) -> None:
+        await self.send(text=text, at_sender=at_sender)
+
+    async def send_image(self, content: bytes, *, at_sender: bool = True) -> None:
+        await self.send(image=content, at_sender=at_sender)
+
+    async def send_rendered(
+        self,
+        template: str,
+        data: dict,
+        *,
+        alt: str = "结果",
+        at_sender: bool = True,
+    ) -> None:
+        try:
+            rendered = await render_client.render(template, data, scene=self.scene)
+        except Exception:
+            await self.send(
+                markdown=escape_markdown("渲染失败啦，稍后再试试吧~"),
+                at_sender=at_sender,
+            )
+            return
+        await self.send(
+            markdown=await inline_image(rendered.content, alt), at_sender=at_sender
+        )
+
+
+def static_sticker(path: Path, caption: str = "") -> UniMessage:
+    segments: list = []
+    if caption:
+        segments.append(Text(escape_markdown(caption)))
+    segments.append(Image(path=str(path)))
+    return UniMessage(segments)
+
+
+async def upload_sticker(path: Path) -> str:
+    return await upload_static_image(path)
