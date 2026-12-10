@@ -47,6 +47,20 @@ def _expired(record: WordleGame) -> bool:
 
 
 async def _purge(session: AsyncSession, record: WordleGame) -> None:
+    ids = list(
+        await session.scalars(
+            select(WordleGameContent.id).where(
+                WordleGameContent.group_id == record.group_id
+            )
+        )
+    )
+    if ids:
+        await session.execute(
+            delete(WordleTip).where(WordleTip.game_content_id.in_(ids))
+        )
+        await session.execute(
+            delete(WordlePart).where(WordlePart.game_content_id.in_(ids))
+        )
     await session.execute(
         delete(WordleGameContent).where(
             WordleGameContent.group_id == record.group_id

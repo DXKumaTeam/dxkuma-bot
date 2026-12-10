@@ -105,5 +105,13 @@ async def dispatch(ctx: Ctx, text: str, *, to_me: bool = False) -> bool:
         return False
     async with session_scope() as db:
         await repo.log_behavior(db, ctx.user_id, entry.id, "", text)
-    await handler(ctx, params)
+    import inspect
+
+    if len(inspect.signature(handler).parameters) >= 3:
+        from nonebot_plugin_alconna import UniMessage
+
+        msg = await UniMessage.generate(event=ctx.event, bot=ctx.bot)
+        await handler(ctx, params, msg)  # type: ignore[call-arg]
+    else:
+        await handler(ctx, params)
     return True

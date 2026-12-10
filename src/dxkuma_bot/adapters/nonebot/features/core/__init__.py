@@ -8,7 +8,6 @@ from nonebot_plugin_uninfo import Uninfo
 from dxkuma_bot.adapters.db import models as models
 from dxkuma_bot.application import actions, commands, menus
 from dxkuma_bot.application.registry import Button, Entry, MenuPage, Scene, registry
-from dxkuma_bot.config import settings
 
 
 def _register_root_pages() -> None:
@@ -65,9 +64,8 @@ async def _rule(event: Event) -> bool:
     text = event.get_plaintext().strip()
     if not text:
         return False
-    if event.is_tome():
-        return True
-    return any(text.startswith(prefix) for prefix in settings.command_start_set)
+    scene = Scene.GROUP if "Group" in type(event).__name__ else Scene.C2C
+    return commands.find_intent(text, scene=scene, to_me=event.is_tome()) is not None
 
 
 _dispatcher = on_message(rule=_rule, priority=10, block=True)
@@ -79,7 +77,7 @@ async def _dispatch(bot: Bot, event: Event, session: Uninfo) -> None:
     await commands.dispatch(ctx, event.get_plaintext().strip(), to_me=event.is_tome())
 
 
-_interaction = on_notice(priority=5, block=True)
+_interaction = on_notice(priority=5, block=False)
 
 
 @_interaction.handle()

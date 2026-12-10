@@ -180,15 +180,14 @@ class SendContext:
     ) -> None:
         try:
             rendered = await render_client.render(template, data, scene=self.scene)
+            body = await inline_image(rendered.content, alt)
         except Exception:
             await self.send(
                 markdown=escape_markdown("渲染失败啦，稍后再试试吧~"),
                 at_sender=at_sender,
             )
             return
-        await self.send(
-            markdown=await inline_image(rendered.content, alt), at_sender=at_sender
-        )
+        await self.send(markdown=body, at_sender=at_sender)
 
 
 def static_sticker(path: Path, caption: str = "") -> UniMessage:
