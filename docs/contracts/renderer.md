@@ -30,6 +30,20 @@
 
 数据结构沿用 `Common` DTO 字段：玩家卡（name/dxRating/icon/plate/frame 及 URL）、成绩（achievements/rank/comboFlag/syncFlag/dxScore/dxRating）、B50（everRecords/currentRecords/user/player2）。字段级定义由各端点 schema 落定。
 
+### 新端点 schema 草案
+
+精确 required/limits 由渲染器 openapi 落定，下列字段为 bot 侧会发送的全集：
+
+- `MenuPosterData`：`title`、`scene`（group|c2c）、可选 `subtitle`。
+- `SettingPickerData`：`kind`（frame|plate|icon）、`selected`、`items[{id,name,imageUrl}]`（≤25）。
+- `GalleryCaptionData`：`itemId`、`likeCount`、`thumbnailUrl`、`nsfw`。
+- `QueuePanelData`：`arcadeName`、`count`、`updatedAt`、`members[{name}]`、可选 `lastAction{operator,before}`。
+- `WordleBoardData`：`openedChars[{char,owner}]`、`used{pic,aud,opc}`、`contents[{index,titleMasked,isCorrect}]`、可选 `lockedBy`。
+- `WordleRankData`：`rows[{name,score,isGuesser}]`、`scope`、`period`。
+- `CheckReportData`：`playerName`、`total`、`flagged[{song,level,achievements,delta}]`、`elapsedMs`。
+- `UptimeChartData`：`series[{ts,latencyMs}]`、`statusText`、`online`。
+- `CoverCropData`：`jacketUrl`、`crop{x,y,w,h}`。
+
 ## 错误
 
 统一 JSON `{code, message, request_id, details?}`。码表：`MASKED`、`NOT_FOUND`、`UNAUTHENTICATED`、`CONSENT_REQUIRED`、`UPSTREAM_ERROR`、`RENDER_FAILED`、`BUSY`、`INVALID_SCHEMA`。bot 逐码映射用户文案；`BUSY` 提示稍后再试。
