@@ -21,18 +21,10 @@ nonebot.init(
 )
 
 driver = nonebot.get_driver()
-driver.register_adapter(QQAdapter)
+if settings.qq_bots():
+    driver.register_adapter(QQAdapter)
 
-nonebot.load_plugins(
-    str(
-        Path(__file__).parent
-        / "src"
-        / "dxkuma_bot"
-        / "adapters"
-        / "nonebot"
-        / "features"
-    )
-)
+nonebot.load_from_toml("pyproject.toml")
 
 
 def _windows_selector_event_loop_factory() -> asyncio.AbstractEventLoop:

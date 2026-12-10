@@ -37,6 +37,7 @@ nonebot2 = { git = "https://github.com/nonebot/nonebot2", rev = "aa01ef36e5d5387
 [dependency-groups]
 dev = [
     "aiosqlite>=0.22.1",
+    "nb-cli>=1.7.4",
     "nonebug>=0.4.4",
     "openapi-python-client>=0.30.0",
     "pytest-asyncio>=1.5.0",
@@ -45,6 +46,7 @@ dev = [
 ]
 
 [tool.nonebot]
+plugin_dirs = ["src/dxkuma_bot/adapters/nonebot/features"]
 builtin_plugins = []
 
 [tool.nonebot.plugins]
@@ -75,4 +77,7 @@ ignore = ["RUF001", "RUF002", "RUF003"]
 pythonpath = [".", "src"]
 testpaths = ["tests"]
 asyncio_mode = "auto"
-asyncio_default_fixture_loop_scope = "function"
+
+[tool.ruff.lint.per-file-ignores]
+"bot.py" = ["E402"]
+"migrations/versions/*.py" = ["I001", "F401", "W291", "E501"]
