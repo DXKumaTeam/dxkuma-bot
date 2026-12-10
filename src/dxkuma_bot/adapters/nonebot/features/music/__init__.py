@@ -81,7 +81,11 @@ CHARTINFO_ENTRY = Entry(
     panel=True,
     panel_text="chart",
     params=(
-        Param("music_type", r"(?i:\s*(?:dx|sd|标(?:准)?))", required=False),
+        Param(
+            "music_type",
+            r"(?i:\s*(?:dx|sd|标准?|[左右宴]|[12]p))",
+            required=False,
+        ),
         Param("song", r"\s*[^\r\n]{1,256}", error=CHART_SONG_ERROR),
     ),
 )
@@ -215,7 +219,12 @@ async def _send_chart(ctx: Any, song: dict, index: int) -> None:
     utage = song.get("basic_info", {}).get("genre") == "宴会場"
     data = maimai_data.chart_sheet_data(song, index, stats, utage=utage)
     await maimai_data.render_media(
-        ctx, "chart-sheet", data, f"{song['id']}：{song['title']}", _summary(song)
+        ctx,
+        "chart-sheet",
+        data,
+        f"{song['id']}：{song['title']}",
+        _summary(song),
+        at_sender=False,
     )
 
 
@@ -251,12 +260,12 @@ async def _chartwhat_command(ctx: Any, params: dict[str, str]) -> None:
     await _chartinfo(ctx, params.get("music_type"), params["song"])
 
 
-def _lxns_id(song_id: int) -> tuple[int, str]:
+def _record_ids(song_id: int) -> list[int]:
     if song_id > 100000:
-        return song_id, "utage"
+        return [song_id, song_id + 10000]
     if song_id >= 10000:
-        return song_id - 10000, "dx"
-    return song_id, "standard"
+        return [song_id, song_id - 10000]
+    return [song_id]
 
 
 @commands.command(RECORDINFO_ENTRY)
@@ -271,22 +280,33 @@ async def _recordinfo(ctx: Any, params: dict[str, str]) -> None:
     if ref is None:
         await maimai_data.send_sticker(ctx, BIND_HINT, "struggle.png")
         return
-    song_id, _ = _lxns_id(int(song["id"]))
-    try:
-        payload = await lemon_client.record(ref, song_id)
-    except ConsentRequired:
-        await maimai_data.send_sticker(ctx, BIND_HINT, "struggle.png")
-        return
-    except LemonError as exc:
-        if exc.code in ("NOT_FOUND", "UNAUTHENTICATED"):
+    payload = None
+    last: LemonError | None = None
+    for song_id in _record_ids(int(song["id"])):
+        try:
+            payload = await lemon_client.record(ref, song_id)
+        except ConsentRequired:
+            await maimai_data.send_sticker(ctx, BIND_HINT, "struggle.png")
+            return
+        except LemonError as exc:
+            last = exc
+            if exc.code == "NOT_FOUND":
+                continue
+            if exc.code in ("UNAUTHENTICATED", "MASKED"):
+                break
+            await maimai_data.send_sticker(ctx, DATA_ERROR, "awkward.png")
+            return
+        except Exception:
+            await maimai_data.send_sticker(ctx, DATA_ERROR, "awkward.png")
+            return
+        break
+    if payload is None:
+        if last is not None and last.code in ("NOT_FOUND", "UNAUTHENTICATED"):
             await maimai_data.send_sticker(
                 ctx, "迪拉熊没有在查分器上找到你的信息mai~", "struggle.png"
             )
         else:
             await maimai_data.send_sticker(ctx, DATA_ERROR, "awkward.png")
-        return
-    except Exception:
-        await maimai_data.send_sticker(ctx, DATA_ERROR, "awkward.png")
         return
     records = maimai_data.extract_records(payload)
     if not records:
@@ -294,6 +314,7 @@ async def _recordinfo(ctx: Any, params: dict[str, str]) -> None:
             ctx, "迪拉熊没有在查分器上找到你在这首乐曲上的成绩mai~", "struggle.png"
         )
         return
+    records = await maimai_data.normalize_records(records)
     stats = await maimai_data.get_chart_stats()
     utage = song["basic_info"]["genre"] == "宴会場"
     index = 0

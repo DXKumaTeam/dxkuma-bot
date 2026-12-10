@@ -322,6 +322,7 @@ async def _run(
         data,
         "成绩表",
         _summary(user, page, total_pages, page_records),
+        at_sender=False,
     )
 
 

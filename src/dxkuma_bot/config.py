@@ -20,6 +20,8 @@ class Settings(BaseSettings):
     render_base_url: str = "http://127.0.0.1:5001"
     render_key: str = ""
     render_timeout: float = 3.0
+    render_timeout_still: float = 30.0
+    render_timeout_animation: float = 180.0
     render_cache_ttl: int = 600
 
     lemonkuma_base_url: str = "http://127.0.0.1:5015"

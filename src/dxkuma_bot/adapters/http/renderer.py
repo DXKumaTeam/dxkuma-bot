@@ -12,6 +12,8 @@ from httpx2 import AsyncClient, TimeoutException
 from dxkuma_bot.config import settings
 
 STABLE_TEMPLATES = frozenset({"menu-poster", "setting-picker"})
+ANIMATED_TEMPLATES = frozenset({"record-card", "score-list", "bests"})
+HEAVY_TEMPLATES = frozenset({"chart-sheet", "record-sheet", "theory-sheet"})
 
 
 class RenderError(Exception):
@@ -83,11 +85,18 @@ class RenderClient:
     async def _once(self, template: str, data: dict, scene: str) -> Rendered:
         request_id = uuid.uuid4().hex
         headers = {"X-Request-Id": request_id, "X-Scene": scene}
+        if template in ANIMATED_TEMPLATES:
+            timeout = settings.render_timeout_animation
+        elif template in HEAVY_TEMPLATES:
+            timeout = settings.render_timeout_still
+        else:
+            timeout = settings.render_timeout
         try:
             response = await self._client.post(
                 f"/render/{template}",
                 content=orjson.dumps(data),
                 headers={**headers, "Content-Type": "application/json"},
+                timeout=timeout,
             )
         except TimeoutException as exc:
             raise RenderError("TIMEOUT", None, request_id) from exc

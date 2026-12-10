@@ -46,11 +46,12 @@
 
 ## 错误
 
-统一 JSON `{code, message, request_id, details?}`。码表：`MASKED`、`NOT_FOUND`、`UNAUTHENTICATED`、`CONSENT_REQUIRED`、`UPSTREAM_ERROR`、`RENDER_FAILED`、`BUSY`、`INVALID_SCHEMA`。bot 逐码映射用户文案；`BUSY` 提示稍后再试。
+统一 JSON `{code, message, request_id, details?}`。码表沿用渲染器 `api-design.md`：`MASKED`→隐私文案、`NOT_FOUND`→查无文案、`OUT_OF_RANGE`→页码文案、`UNAUTHENTICATED`→绑定提示、`CONSENT_REQUIRED`→重新绑定、`BUSY`→稍后再试、`RENDER_FAILED`/`UPSTREAM_ERROR`→数据源异常、`NOT_IMPLEMENTED`/`INVALID_ARGUMENT`/`INVALID_TAG`/`INVALID_SCHEMA`→摘要降级并记日志。
 
 ## 超时、重试、降级、缓存
 
-- 3 秒超时；5xx/超时重试 1 次；4xx 不重试。
+- 超时按端点分级：新增快捷端点 3 秒；`chart-sheet`/`record-sheet`/`theory-sheet` 静帧 30 秒；`record-card`/`score-list`/`bests` 动画 180 秒（服务端 60/150 秒）。
+- 5xx/超时重试 1 次；4xx 不重试。
 - 仍失败 → 摘要降级：markdown 关键字段 + 「稍后重试」；不保留旧文本全路径。
 - 稳定图（menu-poster、setting-picker）内存缓存 10 分钟；动态图不缓存。
 - 动画（B50 动态帧）失败按静帧端点再试一次。

@@ -498,7 +498,7 @@ async def _render(
             "currentMin": current[-1]["dx_rating"] if current else 0,
         }
     await maimai_data.render_media(
-        ctx, "bests", data, "成绩", _summary(user, tags, ever, current)
+        ctx, "bests", data, "成绩", _summary(user, tags, ever, current), at_sender=False
     )
 
 
@@ -579,9 +579,10 @@ async def _run(ctx: Any, tags: list[str], condition: str | None = None) -> None:
     async with session_scope() as db:
         config = await repo.get_config(db, target.user_id)
         rating_tj = config.rating_tj
+    render_user = player1 if (tags_set & {"coop", "steal"}) else user
     await _render(
         ctx,
-        player1,
+        render_user,
         other_user,
         tags,
         condition or "",
@@ -680,7 +681,7 @@ def _riren_user(rating: int) -> dict:
             "iconId": 101,
             "plateId": 55103,
             "frameId": 109101,
-            "prober": "Lxns",
+            "prober": "DivingFish",
         }
     )
 

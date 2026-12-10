@@ -1,13 +1,14 @@
 from __future__ import annotations
 
 from dxkuma_bot.adapters.http import maimai_data
-from dxkuma_bot.adapters.nonebot.features import bests
+from dxkuma_bot.adapters.nonebot.features import bests, check
 from dxkuma_bot.adapters.nonebot.features import list as list_feature
 from dxkuma_bot.adapters.nonebot.features.music import (
     ALIAS_WHAT_ENTRY,
     CHARTWHAT_ENTRY,
     _parse_achv_qualifier,
     _parse_randsong_level,
+    _record_ids,
 )
 from dxkuma_bot.application.registry import registry
 
@@ -68,9 +69,7 @@ def test_list_full_params() -> None:
 
 
 def test_list_star_and_rank_page() -> None:
-    assert parse(list_feature.STARLIST_ENTRY, "xx表012") == {
-        "dx_star_count": "012"
-    }
+    assert parse(list_feature.STARLIST_ENTRY, "xx表012") == {"dx_star_count": "012"}
     assert parse(list_feature.STARLIST_ENTRY, "xx表012 3") == {
         "dx_star_count": "012",
         "page": "3",
@@ -137,3 +136,86 @@ def test_tail_intents_with_optional_leading_param() -> None:
         "song": "千本桜",
         "tail": "是什么歌",
     }
+
+
+def test_record_id_candidates() -> None:
+    assert _record_ids(8) == [8]
+    assert _record_ids(10008) == [10008, 8]
+    assert _record_ids(100001) == [100001, 110001]
+
+
+def test_check_song_resolution_accepts_both_id_forms() -> None:
+    songs = {
+        "10001": {"type": "DX", "basic_info": {"genre": "流行"}},
+        "1": {"type": "SD", "basic_info": {"genre": "流行"}},
+        "100001": {"type": "DX", "basic_info": {"genre": "宴会場"}},
+        "110001": {"type": "DX", "basic_info": {"genre": "宴会場"}},
+    }
+    assert check._resolve_song({"song_id": 10001, "song_type": 2}, songs)[1] == "10001"
+    assert check._resolve_song({"song_id": 1, "song_type": 0}, songs)[1] == "1"
+    assert (
+        check._resolve_song({"song_id": 110001, "song_type": 3}, songs)[1] == "110001"
+    )
+    assert (
+        check._resolve_song({"song_id": 100001, "song_type": 3}, songs)[1] == "100001"
+    )
+    assert check._resolve_song({"song_id": 10001, "song_type": 0}, songs) == (
+        None,
+        None,
+    )
+
+
+def _record(
+    index: int,
+    *,
+    combo: str = "ap",
+    achievements: float = 100.5,
+    current: bool = False,
+    notes: tuple[int, int, int, int, int] = (100, 10, 10, 0, 5),
+) -> dict:
+    record = maimai_data.normalize_record(
+        {
+            "songId": 10000 + index,
+            "songType": 2,
+            "difficulty": 3,
+            "levelValue": 14.0,
+            "achievements": achievements,
+            "rank": "sssp",
+            "comboFlag": combo,
+            "syncFlag": "fsdp",
+            "dxRating": 300 + index,
+            "notes": dict(
+                zip(("tap", "hold", "slide", "touch", "break"), notes, strict=True)
+            ),
+            "inCurrentVersion": current,
+        }
+    )
+    assert record is not None
+    return record
+
+
+def test_bests_combo_filter_and_split_quotas() -> None:
+    records = [
+        _record(0, combo="fc"),
+        _record(1, combo="ap"),
+        _record(2, combo="app"),
+    ]
+    kept = bests._filtered(records, {"combo"}, "AllPerfect")
+    assert [item["combo"] for item in kept] == [3, 4]
+
+    many = [_record(i, current=True) for i in range(40)]
+    many += [_record(i, current=False) for i in range(100, 110)]
+    ever, current = bests._best_split(many)
+    assert (len(ever), len(current)) == (35, 15)
+
+
+def test_fit_projection_uses_fit_and_original_level() -> None:
+    record = _record(1, notes=(100, 10, 10, 0, 5))
+    stats = {"charts": {str(record["song_id"]): [{}, {}, {}, {"fit_diff": 13.5}]}}
+    bests._project_fit([record], stats)
+    assert record["extra"] == 14.0
+    assert record["level_value"] == 13.5
+    assert record["dx_rating"] == 303
+    card = maimai_data.record_card(record, ["fit_level"], 1)
+    assert card["extraInfo"] == 14.0
+    assert card["levelValue"] == 13.5

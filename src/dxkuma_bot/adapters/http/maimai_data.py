@@ -565,7 +565,10 @@ def _version_floor_title(
 ) -> str:
     if version_number is None or not sorted_versions:
         return ""
-    index = bisect.bisect_left(sorted_versions, (version_number,)) - 1
+    for number, title in sorted_versions:
+        if number == version_number:
+            return title
+    index = bisect.bisect_left(sorted_versions, (version_number, "\U0010ffff")) - 1
     return sorted_versions[max(index, 0)][1]
 
 
@@ -998,33 +1001,46 @@ def version_matches(version_title: str, condition: str) -> bool:
 
 
 def normalize_record(record: dict, current_title: str = "") -> dict | None:
-    flat = "songId" in record or "songType" in record
+    flat = (
+        "songId" in record
+        or "songType" in record
+        or ("chart" not in record and ("id" in record or "song_id" in record))
+    )
     chart = record.get("chart") or {}
     song = chart.get("song") or {}
     difficulty = difficulty_index(
-        record.get("difficulty") if flat else chart.get("difficulty")
-    )
-    song_id = integer(
-        record.get("songId")
+        record.get("difficulty", record.get("level_index", record.get("levelIndex")))
         if flat
-        else song.get("id", record.get("song_id", chart.get("songId")))
+        else chart.get("difficulty")
     )
+    if flat:
+        song_id = integer(
+            record.get("songId", record.get("song_id", record.get("id")))
+        )
+    else:
+        song_id = integer(
+            song.get(
+                "id", record.get("song_id", record.get("id", chart.get("songId")))
+            )
+        )
     if not song_id:
         return None
-    rendered_type = record.get("songType") if flat else None
-    kind = (
-        song_type(rendered_type, rendered=True)
-        if flat
-        else song_type(song.get("type", record.get("type")))
-    )
+    if "songType" in record:
+        kind = song_type(record["songType"], rendered=True)
+    else:
+        kind = song_type(song.get("type") if song else record.get("type"))
     notes = chart.get("notes") or record.get("notes") or {}
-    note_counts = [
-        integer(notes.get("tap")),
-        integer(notes.get("hold")),
-        integer(notes.get("slide")),
-        integer(notes.get("touch")),
-        integer(notes.get("break")),
-    ]
+    if isinstance(notes, list):
+        counts = [*notes, 0, 0, 0, 0, 0]
+        note_counts = [integer(value) for value in counts[:5]]
+    else:
+        note_counts = [
+            integer(notes.get("tap")),
+            integer(notes.get("hold")),
+            integer(notes.get("slide")),
+            integer(notes.get("touch")),
+            integer(notes.get("break")),
+        ]
     total = integer(
         chart.get("totalDXScore", record.get("totalDXScore")), sum(note_counts) * 3
     )
@@ -1038,7 +1054,9 @@ def normalize_record(record: dict, current_title: str = "") -> dict | None:
         "difficulty": difficulty,
         "song_id": song_id,
         "song_type": kind,
-        "title": record.get("title") or song.get("title", ""),
+        "title": record.get("title")
+        or record.get("song_name")
+        or song.get("title", ""),
         "level": chart.get("level", record.get("level", "")),
         "level_value": fractional(
             chart.get("levelValue", record.get("levelValue", record.get("level_value")))
@@ -1047,12 +1065,25 @@ def normalize_record(record: dict, current_title: str = "") -> dict | None:
         "total_dx_score": total,
         "dx_score": integer(record.get("dxScore", record.get("dx_score"))),
         "dx_score_rank": min(
-            max(integer(record.get("dxScoreRank", record.get("dx_score_rank"))), 0), 5
+            max(
+                integer(
+                    record.get(
+                        "dxScoreRank",
+                        record.get("dx_score_rank", record.get("dx_star")),
+                    )
+                ),
+                0,
+            ),
+            5,
         ),
-        "rank": rank_index(record.get("rank")),
+        "rank": rank_index(record.get("rank", record.get("rate"))),
         "achievements": fractional(record.get("achievements")),
-        "combo": combo_bits(record.get("comboFlag", record.get("combo_flag"))),
-        "sync": sync_bits(record.get("syncFlag", record.get("sync_flag"))),
+        "combo": combo_bits(
+            record.get("comboFlag", record.get("combo_flag", record.get("fc")))
+        ),
+        "sync": sync_bits(
+            record.get("syncFlag", record.get("sync_flag", record.get("fs")))
+        ),
         "dx_rating": integer(record.get("dxRating", record.get("dx_rating"))),
         "extra": fractional(record.get("extraInfo", record.get("extra_info"))),
         "version_title": version_title,
@@ -1064,16 +1095,81 @@ def normalize_record(record: dict, current_title: str = "") -> dict | None:
     }
 
 
+def _static_song(
+    song_id: int, song_type: int, song_index: dict[str, dict]
+) -> tuple[dict | None, str | None]:
+    expected = "SD" if song_type == 0 else "DX"
+    candidates = [str(song_id)]
+    if song_type == 2 and song_id < 100000:
+        candidates.append(str(song_id + 10000))
+    elif song_type == 3 and song_id > 100000:
+        candidates.append(str(song_id - 10000))
+    for candidate in candidates:
+        song = song_index.get(candidate)
+        if song is None:
+            continue
+        if song_type == 3:
+            if song.get("basic_info", {}).get("genre") == "宴会場":
+                return song, candidate
+        elif song.get("type") == expected:
+            return song, candidate
+    return None, None
+
+
+def _enrich_record(
+    record: dict, song_index: dict[str, dict], current_title: str
+) -> None:
+    if record["version_title"]:
+        return
+    song, lookup_id = _static_song(
+        record["song_id"], record["song_type"], song_index
+    )
+    if song is None or lookup_id is None:
+        return
+    basic = song.get("basic_info", {})
+    index = record["difficulty"]
+    charts = song.get("charts", [])
+    chart = charts[index] if index < len(charts) else {}
+    ds = song.get("ds", [])
+    record["title"] = record["title"] or song.get("title", "")
+    record["level"] = record["level"] or chart.get("level", "")
+    if not record["level_value"] and index < len(ds):
+        record["level_value"] = fractional(ds[index])
+    if not any(record["notes"]):
+        notes = chart.get("notes") or []
+        record["notes"] = [integer(value) for value in notes][:5]
+        record["notes"] += [0] * (5 - len(record["notes"]))
+    if not record["total_dx_score"]:
+        record["total_dx_score"] = sum(record["notes"]) * 3
+    record["version_title"] = basic.get("from", "")
+    record["jacket_url"] = song.get("jacketUrl") or jacket_url(int(lookup_id))
+    record["in_current_version"] = (
+        bool(current_title) and record["version_title"] == current_title
+    )
+
+
+def _has_current_version(record: dict) -> bool:
+    if "inCurrentVersion" in record:
+        return True
+    song = (record.get("chart") or {}).get("song") or {}
+    return "inCurrentVersion" in song
+
+
 async def normalize_records(records: list[dict]) -> list[dict]:
     current_title = ""
-    if any("inCurrentVersion" not in item for item in records):
+    song_index: dict[str, dict] = {}
+    if any(not _has_current_version(item) for item in records):
         song_list = await get_music_data()
         current_title = current_version_title(song_list)
+        song_index = {str(song["id"]): song for song in song_list}
     result = []
     for record in records:
         normalized = normalize_record(record, current_title)
-        if normalized is not None:
-            result.append(normalized)
+        if normalized is None:
+            continue
+        if song_index:
+            _enrich_record(normalized, song_index, current_title)
+        result.append(normalized)
     return result
 
 
@@ -1092,7 +1188,7 @@ def record_card(record: dict, tags: list[str], sn: int) -> dict:
         "comboFlag": record["combo"],
         "syncFlag": record["sync"],
         "dxRating": record["dx_rating"],
-        "extraInfo": truncate_int(record["extra"]),
+        "extraInfo": record["extra"],
         "tags": list(tags),
         "sn": sn,
         "jacketUrl": record["jacket_url"],
@@ -1129,11 +1225,11 @@ def page_user(user: dict) -> dict:
     if color.casefold() not in {name.casefold() for name in TITLE_COLORS}:
         color = "Normal"
     return {
-        "name": str(user.get("name", "未知玩家")),
+        "name": str(user.get("name") or "未知玩家"),
         "dxRating": rating,
         "ratingRank": rating_rank,
         "titleColor": color,
-        "title": str(user.get("title", "")),
+        "title": str(user.get("title") or ""),
         "gradeRank": _enum_string(
             user.get("gradeRank", user.get("grade_rank")), GRADE_RANKS, "Beginner"
         ),
@@ -1165,6 +1261,8 @@ def extract_records(payload: Any) -> list[dict]:
     if isinstance(payload, list):
         return payload
     if isinstance(payload, dict):
+        if "chart" in payload or "songId" in payload:
+            return [payload]
         for key in ("records", "data", "scores"):
             value = payload.get(key)
             if isinstance(value, list):
@@ -1259,9 +1357,15 @@ def record_sheet_data(
     utage: bool,
 ) -> dict:
     by_level: dict[int, dict] = {}
-    for record in records:
-        level = difficulty_index(record.get("level_index", record.get("levelIndex")))
-        by_level.setdefault(level, record)
+    if utage:
+        for level, record in enumerate(records[: len(song.get("charts", []))]):
+            by_level[level] = record
+    else:
+        for record in records:
+            level = difficulty_index(
+                record.get("difficulty", record.get("level_index"))
+            )
+            by_level.setdefault(level, record)
     charts = []
     for i in range(len(song.get("charts", []))):
         entry = chart_entry(song, i, stats)
@@ -1269,12 +1373,18 @@ def record_sheet_data(
         if record is not None:
             entry["achievements"] = fractional(record.get("achievements"))
             entry["rank"] = rank_index(record.get("rank"))
-            entry["comboFlag"] = combo_bits(
-                record.get("comboFlag", record.get("combo_flag", record.get("fc")))
-            )
-            entry["syncFlag"] = sync_bits(
-                record.get("syncFlag", record.get("sync_flag", record.get("fs")))
-            )
+            if "combo" in record:
+                entry["comboFlag"] = integer(record["combo"])
+            else:
+                entry["comboFlag"] = combo_bits(
+                    record.get("comboFlag", record.get("combo_flag", record.get("fc")))
+                )
+            if "sync" in record:
+                entry["syncFlag"] = integer(record["sync"])
+            else:
+                entry["syncFlag"] = sync_bits(
+                    record.get("syncFlag", record.get("sync_flag", record.get("fs")))
+                )
             entry["chartRating"] = integer(
                 record.get("dxRating", record.get("dx_rating", record.get("ra")))
             )
@@ -1287,16 +1397,20 @@ def record_sheet_data(
     }
 
 
+def _image_size(path: Path) -> tuple[int, int]:
+    from PIL import Image as PILImage
+
+    with PILImage.open(path) as image:
+        return image.size
+
+
 async def send_sticker(ctx: Ctx, caption: str, filename: str) -> None:
     path = _REACTIONS / filename
     if not await asyncio.to_thread(path.is_file):
         await ctx.send.text(caption)
         return
-    from PIL import Image as PILImage
-
     url = await upload_static_image(path)
-    with PILImage.open(path) as image:
-        width, height = scaled_size(*image.size)
+    width, height = scaled_size(*await asyncio.to_thread(_image_size, path))
     await ctx.send.send(
         markdown=(
             f"{escape_markdown(caption)}\r\n"
@@ -1311,6 +1425,8 @@ async def render_media(
     data: dict,
     alt: str,
     summary: list[str],
+    *,
+    at_sender: bool = True,
 ) -> None:
     from dxkuma_bot.adapters.http.renderer import render_client
 
@@ -1318,9 +1434,11 @@ async def render_media(
         rendered = await render_client.render(template, data, scene=ctx.scene)
     except Exception:
         lines = [*summary, "", "渲染失败啦，稍后再试试吧~"]
-        await ctx.send.send(markdown=escape_markdown("\r\n".join(lines)))
+        await ctx.send.send(
+            markdown=escape_markdown("\r\n".join(lines)), at_sender=at_sender
+        )
         return
-    await ctx.send.send_image(rendered.content)
+    await ctx.send.send_image(rendered.content, at_sender=at_sender)
 
 
 async def render_inline(
