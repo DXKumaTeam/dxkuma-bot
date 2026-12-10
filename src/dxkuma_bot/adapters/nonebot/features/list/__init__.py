@@ -67,7 +67,7 @@ COMPLIST_ENTRY = Entry(
     params=(
         Param(
             "level",
-            r"(?i:\s*(?:\d+\+?|[真超檄橙晓桃樱紫堇白雪辉舞熊华爽煌宙星祭祝双宴镜彩]))",
+            r"(?i:\s*(?:\d+\+?|[真超檄橙晓桃樱紫堇白雪辉舞熊华爽煌宙星祭祝双宴镜彩霸]))",
             error="list后面要接上你想查的等级或版本，比如「list13」mai~",
         ),
         Param("page", r"\s*\d+", required=False),

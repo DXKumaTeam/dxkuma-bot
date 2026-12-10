@@ -82,20 +82,41 @@ def _report_data(
     }
 
 
-async def _load_notes(
+def _resolve_song(
     record: dict, song_index: dict[str, dict]
-) -> dict | None:
+) -> tuple[dict | None, str | None]:
+    """Map a record's song id to the static library.
+
+    Lemonkuma may expose either base ids (DX needs +10000) or already shifted
+    ids, and utage ids may carry an extra +10000 as well, so accept both forms
+    and pick the one whose chart type matches the record.
+    """
     song_type = record["song_type"]
     song_id = record["song_id"]
-    lookup_id = (
-        str(song_id + 10000) if song_type == 2 and song_id < 100000 else str(song_id)
-    )
-    song = song_index.get(lookup_id)
-    if song is None:
-        return None
+    expected = "SD" if song_type == 0 else "DX"
+    candidates = [str(song_id)]
+    if song_type == 2 and song_id < 100000:
+        candidates.append(str(song_id + 10000))
+    elif song_type == 3 and song_id > 100000:
+        candidates.append(str(song_id - 10000))
+    for candidate in candidates:
+        song = song_index.get(candidate)
+        if song is None:
+            continue
+        if song_type == 3:
+            if song.get("basic_info", {}).get("genre") == "宴会場":
+                return song, candidate
+        elif song.get("type") == expected:
+            return song, candidate
+    return None, None
+
+
+async def _load_notes(
+    record: dict, song: dict, lookup_id: str
+) -> dict | None:
     index = record["difficulty"]
     charts = song.get("charts", [])
-    if song_type == 3 and len(charts) == 2:
+    if record["song_type"] == 3 and len(charts) == 2:
         notes = [*_notes(charts[0]), *_notes(charts[1])]
         combined = [a + b for a, b in zip(notes[:5], notes[5:], strict=False)]
         return {"song": song, "id": lookup_id, "notes": combined, "utage2": True}
@@ -121,27 +142,20 @@ async def _check_record(
     song_index: dict[str, dict],
     semaphore: asyncio.Semaphore,
 ) -> dict | None:
-    song_type = record["song_type"]
-    song_id = record["song_id"]
-    lookup_id = (
-        str(song_id + 10000) if song_type == 2 and song_id < 100000 else str(song_id)
-    )
-    song = song_index.get(lookup_id)
+    song, lookup_id = _resolve_song(record, song_index)
+    if song is None or lookup_id is None:
+        return None
     achievement = record["achievements"]
-    utage_pair = (
-        song_type == 3
-        and song is not None
-        and len(song.get("charts", [])) == 2
-    )
+    utage_pair = record["song_type"] == 3 and len(song.get("charts", [])) == 2
 
     if utage_pair:
-        first = _notes(song["charts"][0]) if song else []
-        second = _notes(song["charts"][1]) if song else []
+        first = _notes(song["charts"][0])
+        second = _notes(song["charts"][1])
         combined = [a + b for a, b in zip(first, second, strict=False)]
         async with semaphore:
             result = await check(achievement / 2.0, combined)
     else:
-        loaded = await _load_notes(record, song_index)
+        loaded = await _load_notes(record, song, lookup_id)
         if loaded is None:
             return None
         async with semaphore:
@@ -154,9 +168,8 @@ async def _check_record(
 
     if result is Legality.LEGAL:
         return None
-    title = song.get("title") if song else record["title"]
     return {
-        "title": title,
+        "title": song.get("title") or record["title"],
         "id": lookup_id,
         "diff": maimai_data.INDEX_DIFFICULTY[record["difficulty"]],
         "ra": record["dx_rating"],

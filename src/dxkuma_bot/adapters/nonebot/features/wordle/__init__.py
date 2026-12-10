@@ -545,7 +545,11 @@ async def _rankth_button(ctx, payload) -> None:  # type: ignore[no-untyped-def]
     await send_rankth(ctx)
 
 
-_group_leave = on_notice(priority=1, block=False)
+_group_leave = on_notice(
+    rule=lambda event: isinstance(event, GroupDelRobotEvent),
+    priority=1,
+    block=False,
+)
 
 
 @_group_leave.handle()

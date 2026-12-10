@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from collections.abc import Awaitable, Callable
+
 from dxkuma_bot.adapters.http.renderer import render_client
 from dxkuma_bot.adapters.nonebot.ctx import Ctx
 from dxkuma_bot.adapters.nonebot.send import (
@@ -15,6 +17,18 @@ from dxkuma_bot.config import settings
 
 ROOT_PAGES = {"group": "root.group", "c2c": "root.c2c"}
 ROWS = 5
+
+OpenHandler = Callable[[Ctx], Awaitable[None]]
+
+open_handlers: dict[str, OpenHandler] = {}
+
+
+def on_open(page_id: str):
+    def wrap(func: OpenHandler) -> OpenHandler:
+        open_handlers[page_id] = func
+        return func
+
+    return wrap
 
 
 def prefix_for(scene: str) -> str:
@@ -70,6 +84,9 @@ async def open_page(ctx: Ctx, page_id: str) -> None:
     except Exception:
         body = escape_markdown(page.title)
     await ctx.send.send(markdown=body, keyboard_rows=rows, at_sender=True)
+    hook = open_handlers.get(page.id)
+    if hook is not None:
+        await hook(ctx)
 
 
 async def open_root(ctx: Ctx) -> None:

@@ -77,7 +77,11 @@ async def _dispatch(bot: Bot, event: Event, session: Uninfo) -> None:
     await commands.dispatch(ctx, event.get_plaintext().strip(), to_me=event.is_tome())
 
 
-_interaction = on_notice(priority=5, block=False)
+_interaction = on_notice(
+    rule=lambda event: isinstance(event, InteractionCreateEvent),
+    priority=5,
+    block=False,
+)
 
 
 @_interaction.handle()

@@ -486,8 +486,7 @@ async def _button_change(ctx: Ctx, args: dict, action: str) -> None:
         )
 
 
-@actions.action("page.queue", "status")
-async def _status_button(ctx, payload) -> None:  # type: ignore[no-untyped-def]
+async def _show_status(ctx: Ctx) -> None:
     if ctx.group_id is None:
         return
     async with session_scope() as db:
@@ -506,6 +505,16 @@ async def _status_button(ctx, payload) -> None:  # type: ignore[no-untyped-def]
         markdown=escape_markdown("也可以直接报数，比如“XX机厅+1”mai~"),
         keyboard_rows=rows,
     )
+
+
+@menus.on_open("page.queue")
+async def _open_page(ctx: Ctx) -> None:
+    await _show_status(ctx)
+
+
+@actions.action("page.queue", "status")
+async def _status_button(ctx, payload) -> None:  # type: ignore[no-untyped-def]
+    await _show_status(ctx)
 
 
 @actions.action("page.queue", "count.add")
