@@ -9,14 +9,16 @@ Lemonkuma 是同级 Prober（非上游包装）。bot 以 OAuth 机密客户端�
 
 ## 绑定（device_code + on-behalf-of）
 
-1. `POST /oauth/device_authorization`：`client_id`、`client_secret`、`scope`、`subject_ref=ref:sha256(client_id + ":" + 用户内部ID)`、可选 `binding_label`（`QQ 11****14`）。
-2. bot 在消息内同显 `verification_uri` 与 `user_code`，启动轮询 `POST /oauth/token`（`grant_type=urn:ietf:params:oauth:grant-type:device_code`）。
+`/oauth/*` 一律 `application/x-www-form-urlencoded`（服务端 `ReadFormAsync`），凭据放表单或 Basic；`/links/lxns/import` 例外，仍是 JSON。
+
+1. `POST /oauth/device_authorization`（表单）：`client_id`、`client_secret`、`scope`、`subject_ref=ref:sha256(client_id + ":" + 用户内部ID)`、可选 `binding_label`（`QQ 11****14`）。
+2. bot 在消息内同显 `verification_uri` 与 `user_code`，启动轮询 `POST /oauth/token`（表单 `grant_type=urn:ietf:params:oauth:grant-type:device_code`）。
 3. `authorization_pending` 继续；`slow_down` 间隔 +5s（上限 5s 起）；`access_denied` 结束；`expired_token` 重发。
 4. 成功：recall 码消息，发成功消息（超出被动窗口则下次交互补报），存 subject ref 与绑定状态；不存 refresh token。
-5. 日常取票：`POST /oauth/token` `grant_type=urn:ietf:params:oauth:grant-type:on-behalf-of`，票缓存在过期前。`consent_required` / `scope not granted` → 视为未绑，转重新绑定。
-6. 解绑：撤销授权并清 subject。
+5. 日常取票：`POST /oauth/token`（表单）`grant_type=on-behalf-of`、`subject=ref:...`，票缓存在过期前。`consent_required` / `scope not granted` → 视为未绑，转重新绑定。
+6. 解绑：`POST /oauth/revoke`（表单）`{client_id, client_secret, subject}`，不传 token；服务端按 subject 撤销整条授权，未知/已撤销也回 200（幂等）；bot 清 subject 与票缓存。
 
-存量 LXNS 个人令牌：`POST /links/lxns/import` `{external_id, personal_token}`（Lemonkuma #17；Bearer 应用票，需 `records.write`）。bot 的「绑定落雪」命令要求用户先完成 OAuth 绑定，以内部用户 ID 作 `external_id`；无效密钥 400 → 提示重发，404 → 要求重新绑定，同步 401 转 NeedsReexchange；成功响应 `{imported, reason, subject, state}`，`reason` 仅 `imported` | `oauth_link_exists`；上游拒绝密钥一律 400 `INVALID_ARGUMENT`（不会是 401）。已有 OAuth 链接时 `imported:false`，`state=Active` 告知无需覆盖，其余按 `reason` 提示重绑；同步期密钥失效为 502 `UPSTREAM_ERROR`，按 NeedsReexchange 提示重发。
+存量 LXNS 个人令牌：`POST /links/lxns/import`（JSON `{external_id, personal_token}`；Lemonkuma #17；Bearer 应用票，需 `records.write`）。bot 的「绑定落雪」命令要求用户先完成 OAuth 绑定，以内部用户 ID 作 `external_id`；无效密钥 400 → 提示重发，404 → 要求重新绑定，同步 401 转 NeedsReexchange；成功响应 `{imported, reason, subject, state}`，`reason` 仅 `imported` | `oauth_link_exists`；上游拒绝密钥一律 400 `INVALID_ARGUMENT`（不会是 401）。已有 OAuth 链接时 `imported:false`，`state=Active` 告知无需覆盖，其余按 `reason` 提示重绑；同步期密钥失效为 502 `UPSTREAM_ERROR`，按 NeedsReexchange 提示重发。
 
 ## 数据端点
 

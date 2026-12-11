@@ -9,7 +9,7 @@ import httpx
 from dxkuma_bot.config import settings
 
 DEVICE_GRANT = "urn:ietf:params:oauth:grant-type:device_code"
-OBL_GRANT = "urn:ietf:params:oauth:grant-type:on-behalf-of"
+OBL_GRANT = "on-behalf-of"
 
 
 class LemonError(Exception):
@@ -58,7 +58,7 @@ class LemonClient:
         }
         if label:
             body["binding_label"] = label
-        response = await self._client.post("/oauth/device_authorization", json=body)
+        response = await self._client.post("/oauth/device_authorization", data=body)
         if response.status_code >= 400:
             raise LemonError("UPSTREAM_ERROR", response.status_code)
         data = response.json()
@@ -74,7 +74,7 @@ class LemonClient:
         """Return 'pending' | 'slow_down' | None on denied/expired."""
         response = await self._client.post(
             "/oauth/token",
-            json={
+            data={
                 "grant_type": DEVICE_GRANT,
                 "device_code": device_code,
                 "client_id": settings.lemonkuma_client_id,
@@ -103,9 +103,9 @@ class LemonClient:
                 return cached.value
             response = await self._client.post(
                 "/oauth/token",
-                json={
+                data={
                     "grant_type": OBL_GRANT,
-                    "subject_ref": subject_ref,
+                    "subject": subject_ref,
                     "client_id": settings.lemonkuma_client_id,
                     "client_secret": settings.lemonkuma_client_secret,
                 },
@@ -208,14 +208,17 @@ class LemonClient:
         return response.json()
 
     async def revoke(self, subject_ref: str) -> None:
-        await self._client.post(
+        self._tickets.pop(subject_ref, None)
+        response = await self._client.post(
             "/oauth/revoke",
-            json={
-                "subject_ref": subject_ref,
+            data={
                 "client_id": settings.lemonkuma_client_id,
                 "client_secret": settings.lemonkuma_client_secret,
+                "subject": subject_ref,
             },
         )
+        if response.status_code >= 400:
+            raise LemonError("UPSTREAM_ERROR", response.status_code)
 
     async def aclose(self) -> None:
         await self._client.aclose()

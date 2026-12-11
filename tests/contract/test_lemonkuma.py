@@ -18,49 +18,53 @@ def lemon() -> Iterator[LemonkumaMock]:
 
 @pytest.mark.asyncio
 async def test_device_flow_then_ticket(lemon: LemonkumaMock) -> None:
-    async with httpx2.AsyncClient() as client:
-        start = await client.post(
-            f"{lemon.url}/oauth/device_authorization",
-            json={
-                "client_id": "bot",
-                "client_secret": "secret",
-                "scope": "records.read",
-                "subject_ref": "ref:abc",
-            },
-        )
-        code = start.json()["device_code"]
-        pending = await client.post(
-            f"{lemon.url}/oauth/token",
-            json={
-                "grant_type": "urn:ietf:params:oauth:grant-type:device_code",
-                "device_code": code,
-            },
-        )
-        assert pending.json()["error"] == "authorization_pending"
+    from dxkuma_bot.adapters.http.lemonkuma import LemonClient
 
-        lemon.approve(code)
-        done = await client.post(
-            f"{lemon.url}/oauth/token",
-            json={
-                "grant_type": "urn:ietf:params:oauth:grant-type:device_code",
-                "device_code": code,
-            },
-        )
-        assert "access_token" in done.json()
+    async with httpx.AsyncClient(base_url=lemon.url) as http:
+        client = LemonClient(http)
+        start = await client.device_authorization("ref:abc", label="QQ 12****34")
+        assert await client.poll_device(start.device_code) == "pending"
 
-        exchanged = await client.post(
-            f"{lemon.url}/oauth/token",
-            json={
-                "grant_type": "urn:ietf:params:oauth:grant-type:on-behalf-of",
-                "subject_ref": "ref:abc",
-            },
-        )
-        ticket = exchanged.json()["access_token"]
-        data = await client.get(
-            f"{lemon.url}/players/ref:abc/bests",
+        lemon.approve("ref:abc")
+        assert await client.poll_device(start.device_code) is not None
+
+        ticket = await client.ticket("ref:abc")
+        obo_form = lemon.forms[-1]
+        assert obo_form["grant_type"] == "on-behalf-of"
+        assert obo_form["subject"] == "ref:abc"
+
+        data = await http.get(
+            "/players/ref:abc/bests",
             headers={"Authorization": f"Bearer {ticket}"},
         )
+
     assert data.status_code == 200
+    start_form = lemon.forms[0]
+    assert start_form["subject_ref"] == "ref:abc"
+    assert start_form["binding_label"] == "QQ 12****34"
+
+
+@pytest.mark.asyncio
+async def test_revoke_sends_subject_form(
+    lemon: LemonkumaMock, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from dxkuma_bot.adapters.http.lemonkuma import LemonClient
+    from dxkuma_bot.config import settings
+
+    monkeypatch.setattr(settings, "lemonkuma_client_id", "bot")
+    monkeypatch.setattr(settings, "lemonkuma_client_secret", "secret")
+    async with httpx.AsyncClient(base_url=lemon.url) as http:
+        client = LemonClient(http)
+        await client.ticket("ref:abc")
+        await client.revoke("ref:abc")
+
+    assert lemon.revoked == ["ref:abc"]
+    assert lemon.forms[-1] == {
+        "client_id": "bot",
+        "client_secret": "secret",
+        "subject": "ref:abc",
+    }
+    assert "token" not in lemon.forms[-1]
 
 
 @pytest.mark.asyncio

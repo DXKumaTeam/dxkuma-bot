@@ -6,6 +6,7 @@ import threading
 import time
 from dataclasses import dataclass, field
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qs
 
 PNG = base64.b64decode(
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDw"
@@ -98,6 +99,10 @@ class LemonkumaMock:
     pending: dict[str, str] = field(default_factory=dict)
     approved: set[str] = field(default_factory=set)
     tickets: dict[str, float] = field(default_factory=dict)
+    ticket_subjects: dict[str, str] = field(default_factory=dict)
+    revoked: list[str] = field(default_factory=list)
+    issued: int = 0
+    forms: list[dict[str, str]] = field(default_factory=list)
     calls: list[str] = field(default_factory=list)
     fail_next: int = 0
 
@@ -114,8 +119,10 @@ class LemonkumaMock:
                 self.approved.add(code)
 
     def issue_ticket(self, subject_ref: str) -> str:
-        ticket = f"ticket-{len(self.tickets) + 1}"
+        self.issued += 1
+        ticket = f"ticket-{self.issued}"
         self.tickets[ticket] = time.time() + 300
+        self.ticket_subjects[ticket] = subject_ref
         self.calls.append(f"ticket:{subject_ref}")
         return ticket
 
@@ -125,7 +132,18 @@ class LemonkumaMock:
         class Handler(BaseHTTPRequestHandler):
             def do_POST(self) -> None:
                 length = int(self.headers.get("Content-Length", 0))
-                body = json.loads(self.rfile.read(length) or b"{}")
+                raw = self.rfile.read(length)
+                if self.headers.get("Content-Type", "").startswith(
+                    "application/x-www-form-urlencoded"
+                ):
+                    form = {
+                        key: values[0] for key, values in parse_qs(raw.decode()).items()
+                    }
+                    body = form
+                    mock.forms.append(form)
+                else:
+                    form = {}
+                    body = json.loads(raw or b"{}")
                 mock.calls.append(self.path)
                 if self.path == "/links/lxns/import":
                     auth = self.headers.get("Authorization", "").removeprefix("Bearer ")
@@ -147,9 +165,24 @@ class LemonkumaMock:
                             "state": "Active",
                         },
                     )
+                if self.path == "/oauth/revoke":
+                    if (
+                        form.get("client_id") != "bot"
+                        or form.get("client_secret") != "secret"
+                    ):
+                        return self._json(401, {"error": "invalid_client"})
+                    subject = form.get("subject")
+                    if not subject:
+                        return self._json(400, {"error": "invalid_request"})
+                    mock.revoked.append(subject)
+                    for ticket, owner in list(mock.ticket_subjects.items()):
+                        if owner == subject:
+                            mock.tickets.pop(ticket, None)
+                            mock.ticket_subjects.pop(ticket, None)
+                    return self._json(200, {})
                 if self.path == "/oauth/device_authorization":
                     code = f"code-{len(mock.pending) + 1}"
-                    ref = body["subject_ref"]
+                    ref = form["subject_ref"]
                     mock.pending[code] = ref
                     return self._json(
                         200,
@@ -162,17 +195,20 @@ class LemonkumaMock:
                         },
                     )
                 if self.path == "/oauth/token":
-                    grant = body.get("grant_type", "")
+                    grant = form.get("grant_type", "")
                     if grant == "urn:ietf:params:oauth:grant-type:device_code":
-                        code = body.get("device_code")
+                        code = form.get("device_code")
                         if code in mock.approved:
+                            ticket = f"at-{code}"
+                            mock.tickets[ticket] = time.time() + 300
+                            mock.ticket_subjects[ticket] = mock.pending[code]
                             return self._json(
                                 200,
-                                {"access_token": f"at-{code}", "expires_in": 300},
+                                {"access_token": ticket, "expires_in": 300},
                             )
                         return self._json(400, {"error": "authorization_pending"})
-                    if grant == "urn:ietf:params:oauth:grant-type:on-behalf-of":
-                        ticket = mock.issue_ticket(body["subject_ref"])
+                    if grant == "on-behalf-of":
+                        ticket = mock.issue_ticket(form["subject"])
                         return self._json(
                             200, {"access_token": ticket, "expires_in": 300}
                         )
