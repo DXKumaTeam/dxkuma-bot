@@ -14,7 +14,7 @@ from pathlib import Path
 import orjson
 import pytest
 import yaml
-from jsonschema import Draft202012Validator, ValidationError
+from jsonschema import Draft202012Validator
 from jsonschema.protocols import Validator
 
 from dxkuma_bot.adapters.http import maimai_data
@@ -182,13 +182,9 @@ def test_gallery_caption() -> None:
 
 def test_gallery_caption_accepts_data_uri() -> None:
     thumb = "data:image/jpeg;base64," + "A" * 60_000
-    data = _wire(gallery_picture.caption_data("abc", 3, thumb, False))
-    try:
-        _validator("GalleryCaptionData").validate(data)
-    except ValidationError as exc:
-        if "is too long" not in exc.message:
-            raise
-        pytest.xfail("openapi thumbnailUrl maxLength still rejects data URIs")
+    _validator("GalleryCaptionData").validate(
+        _wire(gallery_picture.caption_data("abc", 3, thumb, False))
+    )
 
 
 def test_queue_panel() -> None:
