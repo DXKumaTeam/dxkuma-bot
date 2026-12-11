@@ -16,15 +16,15 @@ Lemonkuma 是同级 Prober（非上游包装）。bot 以 OAuth 机密客户端�
 5. 日常取票：`POST /oauth/token` `grant_type=urn:ietf:params:oauth:grant-type:on-behalf-of`，票缓存在过期前。`consent_required` / `scope not granted` → 视为未绑，转重新绑定。
 6. 解绑：撤销授权并清 subject。
 
-存量 LXNS 个人令牌：`POST /links/lxns/import` `{external_id, personal_token}`（Lemonkuma #17；Bearer 应用票，需 `records.write`）。bot 的「绑定落雪」命令要求用户先完成 OAuth 绑定，以内部用户 ID 作 `external_id`；无效密钥 400 → 提示重发，404 → 要求重新绑定，同步 401 转 NeedsReexchange；已有 OAuth 链接时 `imported:false`，`state=Active` 告知无需覆盖，其余按 `reason` 提示重绑。
+存量 LXNS 个人令牌：`POST /links/lxns/import` `{external_id, personal_token}`（Lemonkuma #17；Bearer 应用票，需 `records.write`）。bot 的「绑定落雪」命令要求用户先完成 OAuth 绑定，以内部用户 ID 作 `external_id`；无效密钥 400 → 提示重发，404 → 要求重新绑定，同步 401 转 NeedsReexchange；成功响应 `{imported, reason, subject, state}`，`reason` 仅 `imported` | `oauth_link_exists`；上游拒绝密钥一律 400 `INVALID_ARGUMENT`（不会是 401）。已有 OAuth 链接时 `imported:false`，`state=Active` 告知无需覆盖，其余按 `reason` 提示重绑；同步期密钥失效为 502 `UPSTREAM_ERROR`，按 NeedsReexchange 提示重发。
 
 ## 数据端点
 
 - `GET /players/me`
 - `GET /players/{subject_ref}/profile`
 - `GET /players/{subject_ref}/bests`
-- `GET /players/{subject_ref}/records?page=`
-- `GET /players/{subject_ref}/records/all`（科技检测；超过 10,000 行截断）
+- `GET /players/{subject_ref}/records?page=`（1 基，每页 50）
+- `GET /players/{subject_ref}/records/all`（科技检测；1 基、每页 50；超过 10,000 行截断）
 - `GET /players/{subject_ref}/records/{song_id}?song_type=standard|dx|utage`
 
 单曲端点缺省 `song_type` 时：该 id 只有一种谱面就直接返回；SD/DX 同号都有记录则 409 `AMBIGUOUS_SONG`，`details.options` 给出可取值。
@@ -39,7 +39,7 @@ DTO 使用 Lemonkuma `Common` 模型（User/Record/Song/Chart/Notes，含 `mayMa
 
 ## 超时与降级
 
-3 秒超时；5xx/超时单次重试；失败走摘要降级并给「稍后重试」。绑定轮询不计入渲染超时。
+3 秒超时；5xx/超时单次重试；失败走摘要降级并给「稍后重试」。绑定轮询不计入渲染超时。服务端对上游调用同样 3 秒超时、5xx/超时单次重试，429 单次不重试。
 
 ## 静态数据（直连上游）
 
