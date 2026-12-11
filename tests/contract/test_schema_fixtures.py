@@ -137,11 +137,7 @@ def test_sheet_payloads_match_schema() -> None:
     )
 
 
-@pytest.mark.xfail(
-    strict=False,
-    reason="旧渲染器 ref 可能仍把 RecordCardData.extraInfo 声明为 integer",
-)
-def test_extra_info_decimal_until_schema_widened() -> None:
+def test_extra_info_decimal() -> None:
     card = maimai_data.record_card(_normalized(), ["std_dev"], 1)
     card["extraInfo"] = 0.63
     data = {

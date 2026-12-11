@@ -32,7 +32,7 @@
 
 ### 新端点 schema 草案
 
-精确 required/limits 由渲染器 openapi 落定，下列字段为 bot 侧会发送的全集。可合入 openapi 的 `components.schemas` 草案见 `renderer-schemas.yaml`，由 `tests/contract/test_renderer_payloads.py` 用实际 payload 校验；合入后删除该文件。
+精确 required/limits 已在渲染器 openapi 的 `components.schemas` 落定（b27b215），下列字段为 bot 侧会发送的全集；`tests/contract/test_schema_fixtures.py` 用实际 payload 校验。
 
 - `MenuPosterData`：`title`、`scene`（group|c2c）。
 - `SettingPickerData`：`kind`（frame|plate|icon）、`selected`、`items[{id,name,imageUrl}]`（≤25）。
@@ -58,8 +58,8 @@
 
 ## 已知契约差异（渲染器待改）
 
-- `RecordCardData.extraInfo` 在 openapi 中声明为 `integer`，但 `RecordCard.svelte` 用 `fmt(...,2)` 展示 fit 原等级差与标准差，bot 会发送小数；请把 schema 放宽为 `number`，否则严格校验会 400。
-- 新增九端点尚未进入 openapi（schema 草案见 `renderer-schemas.yaml`）；`check-report` 落地前 `科技含量` 恒走 markdown 摘要。
+- `RecordCardData.extraInfo` 已放宽为 `number`（b27b215），fit 等级差/标准差小数可正常发送。
+- 九端点 schema 已入 openapi，但渲染实现尚未落地，调用返回 501；`check-report` 落地前 `科技含量` 恒走 markdown 摘要。
 
 ## 场景能力
 
@@ -68,7 +68,7 @@
 
 ## 契约测试
 
-- 渲染器仓 `fixtures/`（含 400 反例）由 `tests/contract/test_schema_fixtures.py` 逐字段校验；CI 拉取渲染器固定 ref 的 fixtures。新增端点先用 `renderer-schemas.yaml` + `test_renderer_payloads.py` 兜住。
+- 渲染器仓 `fixtures/`（含 400 反例）由 `tests/contract/test_schema_fixtures.py` 逐字段校验；CI 拉取渲染器默认分支的 fixtures。openapi 暂缺 schema 时对应用例自动跳过。
 - mock 注入 500、超时、各 4xx，验证重试与降级文案。
 - 生成客户端：渲染器仓 `clients/python`（openapi-python-client）；bot 包装层注入 `X-Render-Key` 与 `X-Request-Id`，工厂默认鉴权方式需改写。
 
