@@ -182,7 +182,8 @@ ALL50_ENTRY = Entry(
 )
 RR50_ENTRY = Entry(
     id="maimai.bests.rr50",
-    title="人权曲",
+    # rr = 理论（理論/riron），ll = 理论（lǐlùn），max = 理论值上限
+    title="理论值 50",
     aliases=(r"(?i:rr)", r"(?i:ll)", r"(?i:max?)"),
     params=(
         Param(
@@ -651,7 +652,7 @@ async def _lock50(ctx: Any, params: dict[str, str]) -> None:
     await _run(ctx, ["filter", "lock"])
 
 
-def _riren_user(rating: int) -> dict:
+def _riron_user(rating: int) -> dict:
     return maimai_data.page_user(
         {
             "name": "ＤＸＫｕｍａ",
@@ -668,7 +669,7 @@ def _riren_user(rating: int) -> dict:
     )
 
 
-async def _riren_records() -> tuple[list[dict], list[dict]]:
+async def _riron_records() -> tuple[list[dict], list[dict]]:
     song_list = await maimai_data.get_music_data()
     current_title = maimai_data.current_version_title(song_list)
     records: list[dict] = []
@@ -719,10 +720,10 @@ async def _rr50(ctx: Any, params: dict[str, str]) -> None:
     if rating is not None and int(rating) < 0:
         await maimai_data.send_sticker(ctx, "DX分数太低了mai~", "struggle.png")
         return
-    ever, current = await _riren_records()
+    ever, current = await _riron_records()
     total = sum(item["dx_rating"] for item in ever + current)
     await _render(
-        ctx, _riren_user(total), None, ["riren"], rating or "", ever, current, False
+        ctx, _riron_user(total), None, ["riren"], rating or "", ever, current, False
     )
 
 
@@ -773,7 +774,7 @@ registry.page(
             Button(action="enter", label="合作 50", enter_text="co50 "),
             Button(action="enter", label="标准差 B50", enter_text="fd50 "),
             Button(action="enter", label="全最佳", enter_text="all50 "),
-            Button(action="enter", label="人权曲", enter_text="rr50 "),
+            Button(action="enter", label="理论值50", enter_text="rr50 "),
             Button(action="enter", label="寸止 B50", enter_text="sun50 "),
             Button(action="enter", label="锁血 B50", enter_text="suo50 "),
             menus.nav_button("返回", "page.maimai"),
