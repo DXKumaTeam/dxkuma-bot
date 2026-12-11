@@ -1,10 +1,8 @@
-FROM python:3.13-slim AS base
+FROM ghcr.io/astral-sh/uv:python3.15-trixie-slim AS base
 
 ENV PYTHONUNBUFFERED=1 \
     UV_COMPILE_BYTECODE=1 \
     UV_LINK_MODE=copy
-
-RUN pip install --no-cache-dir uv
 
 WORKDIR /app
 
