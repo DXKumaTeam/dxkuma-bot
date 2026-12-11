@@ -99,6 +99,7 @@ class LemonkumaMock:
     approved: set[str] = field(default_factory=set)
     tickets: dict[str, float] = field(default_factory=dict)
     calls: list[str] = field(default_factory=list)
+    fail_next: int = 0
 
     @property
     def url(self) -> str:
@@ -159,11 +160,16 @@ class LemonkumaMock:
 
             def do_GET(self) -> None:
                 mock.calls.append(self.path)
+                if mock.fail_next > 0:
+                    mock.fail_next -= 1
+                    return self._json(500, {"code": "UPSTREAM_ERROR"})
                 if (
                     self.headers.get("Authorization", "").removeprefix("Bearer ")
                     not in mock.tickets
                 ):
                     return self._json(401, {"code": "UNAUTHENTICATED"})
+                if self.path.startswith("/players/") and "/records/" in self.path:
+                    return self._json(200, {"path": self.path})
                 if self.path.startswith("/players/") and self.path.endswith("/bests"):
                     return self._json(200, {"everRecords": [], "currentRecords": []})
                 if self.path == "/players/me":

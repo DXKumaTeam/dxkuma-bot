@@ -124,19 +124,39 @@ class LemonClient:
     async def get(
         self, path: str, subject_ref: str, *, retry_auth: bool = True
     ) -> dict:
+        for attempt in range(2):
+            try:
+                return await self._get_once(path, subject_ref, retry_auth=retry_auth)
+            except LemonError as exc:
+                retryable = exc.code == "TIMEOUT" or (
+                    exc.status is not None and exc.status >= 500
+                )
+                if retryable and attempt == 0:
+                    continue
+                raise
+        raise LemonError("UPSTREAM_ERROR")
+
+    async def _get_once(self, path: str, subject_ref: str, *, retry_auth: bool) -> dict:
         ticket = await self.ticket(subject_ref)
-        response = await self._client.get(
-            path, headers={"Authorization": f"Bearer {ticket}"}
-        )
+        try:
+            response = await self._client.get(
+                path, headers={"Authorization": f"Bearer {ticket}"}
+            )
+        except httpx.TimeoutException as exc:
+            raise LemonError("TIMEOUT") from exc
         if response.status_code == 401 and retry_auth:
             self._tickets.pop(subject_ref, None)
-            return await self.get(path, subject_ref, retry_auth=False)
+            return await self._get_once(path, subject_ref, retry_auth=False)
         if response.status_code == 401:
             raise ConsentRequired()
         if response.status_code == 404:
             raise LemonError("NOT_FOUND", 404)
         if response.status_code == 403:
             raise LemonError("MASKED", 403)
+        if response.status_code == 409:
+            raise LemonError("AMBIGUOUS_SONG", 409)
+        if response.status_code == 429:
+            raise LemonError("RATE_LIMITED", 429)
         if response.status_code >= 400:
             raise LemonError("UPSTREAM_ERROR", response.status_code)
         return response.json()
@@ -155,8 +175,13 @@ class LemonClient:
     async def all_records(self, subject_ref: str) -> dict:
         return await self.get(f"/players/{subject_ref}/records/all", subject_ref)
 
-    async def record(self, subject_ref: str, song_id: int) -> dict:
-        return await self.get(f"/players/{subject_ref}/records/{song_id}", subject_ref)
+    async def record(
+        self, subject_ref: str, song_id: int, song_type: str | None = None
+    ) -> dict:
+        path = f"/players/{subject_ref}/records/{song_id}"
+        if song_type:
+            path += f"?song_type={song_type}"
+        return await self.get(path, subject_ref)
 
     async def revoke(self, subject_ref: str) -> None:
         await self._client.post(

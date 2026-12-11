@@ -264,6 +264,12 @@ def _record_ids(song_id: int) -> list[int]:
     return [song_id]
 
 
+def _lemon_song_type(song: dict) -> str:
+    if song.get("basic_info", {}).get("genre") == "宴会場":
+        return "utage"
+    return "standard" if song.get("type") == "SD" else "dx"
+
+
 @commands.command(RECORDINFO_ENTRY)
 async def _recordinfo(ctx: Any, params: dict[str, str]) -> None:
     song = await _lookup(ctx, params["song"], params.get("music_type"))
@@ -278,15 +284,16 @@ async def _recordinfo(ctx: Any, params: dict[str, str]) -> None:
         return
     payload = None
     last: LemonError | None = None
+    song_type = _lemon_song_type(song)
     for song_id in _record_ids(int(song["id"])):
         try:
-            payload = await lemon_client.record(ref, song_id)
+            payload = await lemon_client.record(ref, song_id, song_type)
         except ConsentRequired:
             await maimai_data.send_sticker(ctx, BIND_HINT, "struggle.png")
             return
         except LemonError as exc:
             last = exc
-            if exc.code == "NOT_FOUND":
+            if exc.code in ("NOT_FOUND", "AMBIGUOUS_SONG"):
                 continue
             if exc.code in ("UNAUTHENTICATED", "MASKED"):
                 break

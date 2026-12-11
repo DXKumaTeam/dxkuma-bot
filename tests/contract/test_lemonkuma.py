@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 
+import httpx
 import httpx2
 import pytest
 
@@ -67,3 +68,34 @@ async def test_unauthenticated(lemon: LemonkumaMock) -> None:
     async with httpx2.AsyncClient() as client:
         response = await client.get(f"{lemon.url}/players/me")
     assert response.status_code == 401
+
+
+@pytest.mark.asyncio
+async def test_record_always_sends_song_type(lemon: LemonkumaMock) -> None:
+    from dxkuma_bot.adapters.http.lemonkuma import LemonClient
+
+    async with httpx.AsyncClient(base_url=lemon.url) as http:
+        client = LemonClient(http)
+        payload = await client.record("ref:abc", 1234, "dx")
+    assert payload["path"] == "/players/ref:abc/records/1234?song_type=dx"
+
+
+@pytest.mark.asyncio
+async def test_retries_once_on_5xx(lemon: LemonkumaMock) -> None:
+    from dxkuma_bot.adapters.http.lemonkuma import LemonClient
+
+    lemon.fail_next = 1
+    async with httpx.AsyncClient(base_url=lemon.url) as http:
+        payload = await LemonClient(http).record("ref:abc", 1234, "dx")
+    assert payload["path"].endswith("song_type=dx")
+
+
+@pytest.mark.asyncio
+async def test_5xx_twice_raises_upstream_error(lemon: LemonkumaMock) -> None:
+    from dxkuma_bot.adapters.http.lemonkuma import LemonClient, LemonError
+
+    lemon.fail_next = 2
+    async with httpx.AsyncClient(base_url=lemon.url) as http:
+        with pytest.raises(LemonError) as excinfo:
+            await LemonClient(http).record("ref:abc", 1234, "dx")
+    assert excinfo.value.code == "UPSTREAM_ERROR"

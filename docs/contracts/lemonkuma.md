@@ -31,7 +31,7 @@ Lemonkuma 是同级 Prober（非上游包装）。bot 以 OAuth 机密客户端�
 
 DTO 使用 Lemonkuma `Common` 模型（User/Record/Song/Chart/Notes，含 `mayMasked`）。掩码规则在服务端：被掩码时返回 `MASKED`；`allow_other` 仍取 bot 本地配置（与旧行为一致）。
 
-实现状态（2026-12-11）：上述玩家端点均已落地；单曲端点请始终带 `song_type`，消歧错误为 409 `AMBIGUOUS_SONG`。bot 侧归一化层可继续容忍扁平 LXNS/DF 记录。
+实现状态（2026-12-11）：上述玩家端点均已落地；单曲端点请始终带 `song_type`，消歧错误为 409 `AMBIGUOUS_SONG`。bot 从静态曲库类型映射 `standard|dx|utage` 后再查，`_record_ids` 的大小写重试仅作兜底；归一化层继续容忍扁平 LXNS/DF 记录。
 
 ## 错误
 
@@ -47,4 +47,4 @@ song list、alias、chart_stats、icon/plate/frame/jacket 资源列表与 `asset
 
 ## 契约测试
 
-`tests/contract/lemonkuma/` 使用 mock server 覆盖：device 轮询各态、on-behalf-of 缓存、consent_required、masked、401 刷新、429、超时降级。mock 见 `tests/contract/mock_services.py`。
+`tests/contract/test_lemonkuma.py` 使用 mock server 覆盖：device 轮询各态、on-behalf-of 缓存、consent_required、masked、401 刷新、429、5xx 单次重试、超时降级。mock 见 `tests/contract/mock_services.py`。
