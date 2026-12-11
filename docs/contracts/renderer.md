@@ -51,7 +51,7 @@
 ## 超时、重试、降级、缓存
 
 - 超时按端点分级：新增快捷端点 3 秒；`chart-sheet`/`record-sheet`/`theory-sheet` 静帧 30 秒；`record-card`/`score-list`/`bests` 动画 180 秒（服务端 60/150 秒）。
-- 5xx/超时重试 1 次；4xx 不重试。
+- 5xx/超时重试 1 次；4xx 不重试；`NOT_IMPLEMENTED` 虽为 501 也不重试（新端点未落地时省一轮超时）。
 - 仍失败 → 摘要降级：markdown 关键字段 + 「稍后重试」；不保留旧文本全路径。
 - 稳定图（menu-poster、setting-picker）内存缓存 10 分钟；动态图不缓存。
 - 动画（B50 动态帧）失败按静帧端点再试一次。

@@ -77,7 +77,8 @@ class RenderClient:
                 return await self._once(template, data, scene)
             except RenderError as exc:
                 last = exc
-                if (exc.status is None or exc.status >= 500) and attempt == 0:
+                retryable = exc.status is None or exc.status >= 500
+                if retryable and exc.code != "NOT_IMPLEMENTED" and attempt == 0:
                     continue
                 raise
         raise last or RenderError("RENDER_FAILED")
