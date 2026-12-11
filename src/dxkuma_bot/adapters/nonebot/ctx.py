@@ -19,6 +19,8 @@ class Ctx:
     group_id: int | None
     send: SendContext
     is_admin: bool = False
+    display_name: str | None = None
+    avatar_url: str | None = None
 
     @property
     def is_group(self) -> bool:

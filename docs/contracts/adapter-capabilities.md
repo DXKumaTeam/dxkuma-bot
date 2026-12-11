@@ -23,6 +23,7 @@
 | 被动额度 | `msg_id` + `msg_seq` | 群 60 分钟 5 次，机器人是群主/管理员时 50 次；C2C 60 分钟 4 次 | `SendContext` 默认 4/5，管理员 50 |
 | 主动兜底 | 不带 `msg_id`/`event_id` 发送 | 需 `allow_proactive_msg`；受主动频控 | 超额/通知事件无 `event_id` 时 |
 | 配额与角色查询 | `get_group_bot_state` | 返回 `member_role`、`allow_proactive_msg`、`recv_msg_setting` | 超额时按需查询并缓存 10 分钟 |
+| 用户昵称/头像 | 入站 `author.username`/`member_nickname`/`avatar`，uninfo 同时映射 `session.user` | 群内优先 `member_nickname`；C2C `username` 可能为空；头像由 qlogo 按 openid 生成 | `build_ctx` 持久化到 `users`，菜单问候与进出群文案 |
 | 2 分钟撤回 | `delete_group_message` / `delete_c2c_message` | 平台限制 | `SendContext.recall` |
 
 ## 可用未采用
@@ -31,7 +32,6 @@
 | --- | --- | --- | --- |
 | 群资料 | `get_group_info` | 返回群名、人数、标签 | 欢迎语、设置页标题 |
 | 群成员分页 | `get_group_members` / `get_group_member` | 分页 | 成员榜、绑定巡检 |
-| 用户资料 | `get_user_info` | C2C openid 专用；返回昵称、头像、`allow_proactive_msg` | 个人卡片头像、主动开关探测 |
 | 禁言/解禁 | `set_group_members_mute` | 机器人需管理员 | 刷屏处置 |
 | 踢人 | `batch_remove_group_members` | 同上 | 广告清理 |
 | 机器人黑名单 | `get/post_group_member_blacklist` | 机器人维度 | 长期骚扰用户 |

@@ -35,6 +35,17 @@ async def resolve_user(session: AsyncSession, openid: str) -> User:
     return user
 
 
+async def remember_profile(
+    session: AsyncSession, user: User, name: str, avatar: str | None
+) -> None:
+    if name and user.display_name != name:
+        user.display_name = name
+    if avatar and user.avatar_url != avatar:
+        user.avatar_url = avatar
+    if session.is_modified(user):
+        await session.flush()
+
+
 async def resolve_group(session: AsyncSession, group_openid: str) -> Group:
     identity = await session.get(GroupIdentity, (PLATFORM, group_openid))
     if identity:

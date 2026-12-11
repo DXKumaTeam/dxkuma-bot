@@ -48,12 +48,23 @@ async def build_ctx(bot: Bot, session: Session, event: Event) -> Ctx:
         group_openid = None
         scene = Scene.C2C
     openid = session.user.id
+    author = getattr(event, "author", None)
+    name = (
+        getattr(author, "member_nickname", None)
+        or getattr(author, "username", None)
+        or session.user.name
+        or ""
+    )
+    avatar = session.user.avatar or getattr(author, "avatar", None)
     async with session_scope() as db:
         user = await repo.resolve_user(db, openid)
         group = await repo.resolve_group(db, group_openid) if group_openid else None
+        await repo.remember_profile(db, user, name, avatar)
         user_id = user.id
         group_id = group.id if group else None
         is_admin = user.is_admin
+        display_name = user.display_name
+        avatar_url = user.avatar_url
     send = SendContext(
         bot=bot,
         event=event,
@@ -71,6 +82,8 @@ async def build_ctx(bot: Bot, session: Session, event: Event) -> Ctx:
         group_id=group_id,
         send=send,
         is_admin=is_admin,
+        display_name=display_name,
+        avatar_url=avatar_url,
     )
 
 

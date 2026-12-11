@@ -91,6 +91,8 @@ async def open_page(ctx: Ctx, page_id: str) -> None:
         body = await inline_image(rendered.content, page.title)
     except Exception:
         body = escape_markdown(page.title)
+    if ctx.display_name:
+        body += "\r\n" + escape_markdown(f"{ctx.display_name}，想做什么mai~")
     await ctx.send.send(markdown=body, keyboard_rows=rows, at_sender=True)
     hook = open_handlers.get(page.id)
     if hook is not None:

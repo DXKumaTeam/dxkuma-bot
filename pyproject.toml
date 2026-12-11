@@ -53,6 +53,7 @@ dev = [
 
 [tool.nonebot]
 builtin_plugins = []
+driver = "~fastapi+~httpx2"
 
 [tool.nonebot.plugins]
 "@local" = []

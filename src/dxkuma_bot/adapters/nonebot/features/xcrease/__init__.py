@@ -14,6 +14,8 @@ from nonebot.exception import NoneBotException
 from nonebot.rule import Rule
 from PIL import Image as PILImage
 
+from dxkuma_bot.adapters.db import repo
+from dxkuma_bot.adapters.db.repo import session_scope
 from dxkuma_bot.adapters.nonebot.ctx import Ctx
 from dxkuma_bot.adapters.nonebot.send import (
     SendContext,
@@ -61,6 +63,12 @@ async def _with_sticker(text: str, filename: str) -> str:
     return f"{escape_markdown(text)}\r\n{line}"
 
 
+async def _stored_name(openid: str) -> str:
+    async with session_scope() as db:
+        user = await repo.find_user_by_openid(db, openid)
+        return user.display_name if user and user.display_name else ""
+
+
 def _rule(event_type: type[Event]):
     async def _check(event: Event) -> bool:
         return isinstance(event, event_type)
@@ -84,12 +92,14 @@ _friend = on_notice(rule=_rule(FriendAddEvent), priority=1)
 async def _on_join(bot: Bot, event: GroupMemberAddEvent) -> None:
     if event.get_user_id() == bot.self_id:
         return
+    name = await _stored_name(event.get_user_id())
+    who = f"{name}" if name else ""
     if _special(event):
         prefix = "恭喜"
-        suffix = "发现了迪拉熊宝藏地带，发送“dlxhelp”试一下吧~"
+        suffix = f"{who}发现了迪拉熊宝藏地带，发送“dlxhelp”试一下吧~"
     else:
         prefix = "欢迎"
-        suffix = "加入本群，发送“dlxhelp”和迪拉熊一起玩吧~"
+        suffix = f"{who}加入本群，发送“dlxhelp”和迪拉熊一起玩吧~"
     ctx = _ctx_for(bot, event)
     markdown = await _with_sticker(prefix + suffix, "welcome.png")
     with contextlib.suppress(NoneBotException):
@@ -100,7 +110,13 @@ async def _on_join(bot: Bot, event: GroupMemberAddEvent) -> None:
 async def _on_leave(bot: Bot, event: GroupMemberRemoveEvent) -> None:
     if event.get_user_id() == bot.self_id:
         return
-    text = "很遗憾，离开了迪拉熊的小窝TAT" if _special(event) else "离开了迪拉熊TAT"
+    name = await _stored_name(event.get_user_id())
+    who = f"{name}" if name else ""
+    text = (
+        f"很遗憾，{who}离开了迪拉熊的小窝TAT"
+        if _special(event)
+        else f"{who}离开了迪拉熊TAT"
+    )
     ctx = _ctx_for(bot, event)
     markdown = await _with_sticker(text, "bye.png")
     with contextlib.suppress(NoneBotException, RuntimeError):
