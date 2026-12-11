@@ -44,7 +44,7 @@
 - [x] `setplate/setframe/seticon`：选择器模板图 + 分页 enter 按钮，选中后写 user_configs
 - [x] 定数分析/代查开关：action 按钮切换并回显
 - [x] `换源`：lxns/diving-fish 按钮 + 文案
-- [x] `绑定落雪 <token>`：输入命令保留，成功后标记绑定来源为导入令牌（待导入端点）
+- [x] `绑定落雪 <token>`：输入命令保留，需先完成 OAuth 绑定，成功后调 `/links/lxns/import` 标记导入令牌；无效/未绑/授权过期分别提示
 - [x] 匹配失败/歧义贴纸与上限 25 不变
 
 ## gallery

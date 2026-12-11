@@ -323,9 +323,11 @@ async def _token(ctx, params) -> None:  # type: ignore[no-untyped-def]
         config.lx_personal_token = token
     if result.get("imported"):
         await ctx.send.text("落雪令牌导入好啦，数据已经接上了mai~")
+    elif result.get("state") == "Active":
+        await ctx.send.text("你已经有一条有效的 OAuth 链接，落雪令牌不用覆盖啦~")
     else:
-        reason = result.get("reason") or "已有授权链接"
-        await ctx.send.text(f"落雪令牌没有覆盖现有链接（{reason}）~")
+        reason = result.get("reason") or "未知原因"
+        await ctx.send.text(f"现有链接没有覆盖（{reason}），建议重新绑定一次后再试~")
 
 
 def _page(page_id: str, parent: str, scene: Scene) -> MenuPage:
