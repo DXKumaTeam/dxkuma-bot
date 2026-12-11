@@ -136,6 +136,8 @@ class LemonkumaMock:
                         return self._json(400, {"code": "INVALID_ARGUMENT"})
                     if token == "unbound":
                         return self._json(404, {"code": "NOT_FOUND"})
+                    if token == "forbidden":
+                        return self._json(403, {"code": "FORBIDDEN"})
                     return self._json(
                         200,
                         {

@@ -92,7 +92,8 @@ async def test_import_lxns_uses_bearer_ticket(lemon: LemonkumaMock) -> None:
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
-    ("token", "code"), [("bad", "INVALID_ARGUMENT"), ("unbound", "NOT_FOUND")]
+    ("token", "code"),
+    [("bad", "INVALID_ARGUMENT"), ("unbound", "NOT_FOUND"), ("forbidden", "FORBIDDEN")],
 )
 async def test_import_lxns_errors(lemon: LemonkumaMock, token: str, code: str) -> None:
     from dxkuma_bot.adapters.http.lemonkuma import LemonClient, LemonError

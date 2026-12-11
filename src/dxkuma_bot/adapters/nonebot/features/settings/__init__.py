@@ -315,6 +315,8 @@ async def _token(ctx, params) -> None:  # type: ignore[no-untyped-def]
             await ctx.send.text("这个落雪令牌无效，检查一下再发吧mai~")
         elif exc.code == "NOT_FOUND":
             await ctx.send.text("Lemonkuma 没找到这个绑定，先重新绑定一次吧~")
+        elif exc.code == "FORBIDDEN":
+            await ctx.send.text("这次绑定缺少导入权限，重新绑定一次就好mai~")
         else:
             await ctx.send.text("导入失败了，稍后再试试吧~")
         return
