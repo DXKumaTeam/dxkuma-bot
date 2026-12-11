@@ -40,13 +40,6 @@ class Settings(BaseSettings):
         "https://www.diving-fish.com/api/maimaidxprober/chart_stats"
     )
 
-    s3_endpoint_url: str = ""
-    s3_region: str = "us-east-1"
-    s3_bucket: str = ""
-    s3_access_key: str = ""
-    s3_secret_key: str = ""
-    s3_public_url: str = ""
-
     dev_group_openid: str = ""
     special_group_openid: str = ""
     nsfw_allowed: bool = True

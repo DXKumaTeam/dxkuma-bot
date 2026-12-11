@@ -36,7 +36,7 @@
 
 - `MenuPosterData`：`title`、`scene`（group|c2c）。
 - `SettingPickerData`：`kind`（frame|plate|icon）、`selected`、`items[{id,name,imageUrl}]`（≤25）。
-- `GalleryCaptionData`：`itemId`、`likeCount`、`thumbnailUrl`、`nsfw`。
+- `GalleryCaptionData`：`itemId`、`likeCount`、`thumbnailUrl`（≤500px JPEG data URI）、`nsfw`。
 - `QueuePanelData`：`arcadeName`、`count`、`updatedAt`、`members[{name}]`、可选 `lastAction{operator,before}`；扩展 `arcades[{name,count,actionTimes,aliases,lines[]}]`、`timezone`。
 - `WordleBoardData`：`openedChars[{char}]`、`used{pic,aud,opc}`、`contents[{index,titleMasked,isCorrect}]`；扩展 `opened[]`、`rows[{index,display,opened,correct,tips,pictures,audio,characters}]`、`timezone`。
 - `WordleRankData`：`rows[{rank,name,score,times,isGuesser}]`、`scope`、`period`、`onBoardRate`、`footer`；扩展 `entries`（同 rows）。

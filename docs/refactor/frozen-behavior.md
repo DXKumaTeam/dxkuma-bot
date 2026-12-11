@@ -53,7 +53,7 @@
 
 - [x] `随机迪拉熊色图`：群内、限流、奖励数值（星星只记录不发放）
 - [x] 呈现：单条 markdown 内嵌 gallery-caption 模板图（≤500px，含编号与点赞数）+ 点赞 action 按钮
-- [x] 点赞去重、图片上传、gallery_poll 写入不变；互动回调 put_interaction（图片优先转存平台 qqbot-media，S3 兜底）
+- [x] 点赞去重、图片上传、gallery_poll 写入不变；互动回调 put_interaction（图片一律转存平台 qqbot-media，不可用时改独立媒体消息）
 
 ### poll
 

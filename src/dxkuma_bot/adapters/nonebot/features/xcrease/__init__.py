@@ -23,7 +23,7 @@ from dxkuma_bot.adapters.nonebot.send import (
     image_line,
     scaled_size,
 )
-from dxkuma_bot.adapters.storage import upload_static_image
+from dxkuma_bot.adapters.storage import MediaUnavailable, static_image_url
 from dxkuma_bot.config import settings
 
 from ..gallery_picture import helpers
@@ -56,7 +56,10 @@ async def _with_sticker(text: str, filename: str) -> str:
     path = helpers.REACTIONS / filename
     if not path.is_file():
         return escape_markdown(text)
-    url = await upload_static_image(path)
+    try:
+        url = await static_image_url(path)
+    except MediaUnavailable:
+        return escape_markdown(text)
     with PILImage.open(path) as image:
         width, height = scaled_size(*image.size)
     line = image_line("表情", url, width, height)

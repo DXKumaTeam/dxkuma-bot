@@ -28,7 +28,7 @@ from dxkuma_bot.adapters.nonebot.send import (
     inline_image,
     scaled_size,
 )
-from dxkuma_bot.adapters.storage import upload_static_image
+from dxkuma_bot.adapters.storage import MediaUnavailable, static_image_url
 from dxkuma_bot.config import settings
 
 USER_AGENT = "dxkuma-bot (+https://www.dxkuma.bot)"
@@ -1399,7 +1399,11 @@ async def send_sticker(ctx: Ctx, caption: str, filename: str) -> None:
     if not await asyncio.to_thread(path.is_file):
         await ctx.send.text(caption)
         return
-    url = await upload_static_image(path)
+    try:
+        url = await static_image_url(path)
+    except MediaUnavailable:
+        await ctx.send.text(caption)
+        return
     width, height = scaled_size(*await asyncio.to_thread(_image_size, path))
     await ctx.send.send(
         markdown=(

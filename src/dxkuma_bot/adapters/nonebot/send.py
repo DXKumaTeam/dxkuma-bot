@@ -36,7 +36,7 @@ from dxkuma_bot.adapters.http.renderer import (
     render_client,
 )
 from dxkuma_bot.adapters.nonebot.media import media_url
-from dxkuma_bot.adapters.storage import upload_bytes, upload_static_image
+from dxkuma_bot.adapters.storage import MediaUnavailable, static_image_url
 from dxkuma_bot.application.payload import Payload
 
 MAX_SIDE = 500
@@ -72,12 +72,12 @@ def image_line(alt: str, url: str, width: int, height: int) -> str:
 async def inline_image(
     content: bytes, alt: str = "图", *, bot: Bot | None = None
 ) -> str:
-    """把图片转存为平台素材并写成 Markdown 行，失败时回退 S3。"""
+    """把图片转存为平台素材并写成 Markdown 行；不可用抛 MediaUnavailable。"""
     with PILImage.open(io.BytesIO(content)) as im:
         width, height = scaled_size(*im.size)
     url = await media_url(content, bot=bot)
     if url is None:
-        url = await upload_bytes(content, "render")
+        raise MediaUnavailable
     return image_line(alt, url, width, height)
 
 
@@ -263,14 +263,27 @@ class SendContext:
         if card is not None:
             return await self._send_card(card, keyboard_rows)
         body = markdown if markdown is not None else escape_markdown(text or "")
+        inline_used = False
+        extra: QQMessage | None = None
         if image is not None:
             content = (
                 await asyncio.to_thread(image.read_bytes)
                 if isinstance(image, Path)
                 else image
             )
-            line = await inline_image(content, bot=self.bot)
-            body = f"{body}\r\n{line}" if body else line
+            try:
+                line = await inline_image(content, bot=self.bot)
+                body = f"{body}\r\n{line}" if body else line
+                inline_used = True
+            except MediaUnavailable:
+                extra = QQMessage(
+                    [QQSegment.file_image(content, file_name="image.png")]
+                )
+        if extra is not None:
+            try:
+                await self._dispatch(extra)
+            except Exception:
+                logger.warning("图片消息发送失败", exc_info=True)
         segments: list = []
         if at_sender and self.openid:
             segments.append(QQSegment.mention_user(self.openid))
@@ -280,7 +293,7 @@ class SendContext:
             segments.append(
                 QQSegment.markdown(
                     MessageMarkdown(
-                        content=body, force_verify_image_resource=image is not None
+                        content=body, force_verify_image_resource=inline_used
                     )
                 )
             )
@@ -348,15 +361,23 @@ class SendContext:
             await self.notify_typing(15)
         try:
             rendered = await render_client.render(template, data, scene=self.scene)
-            body = await inline_image(rendered.content, alt, bot=self.bot)
         except Exception:
             await self.send(
                 markdown=escape_markdown("渲染失败啦，稍后再试试吧~"),
                 at_sender=at_sender,
             )
             return
+        try:
+            body = await inline_image(rendered.content, alt, bot=self.bot)
+        except MediaUnavailable:
+            await self._dispatch(
+                QQMessage(
+                    [QQSegment.file_image(rendered.content, file_name="render.png")]
+                )
+            )
+            return
         await self.send(markdown=body, at_sender=at_sender)
 
 
 async def upload_sticker(path: Path) -> str:
-    return await upload_static_image(path)
+    return await static_image_url(path)

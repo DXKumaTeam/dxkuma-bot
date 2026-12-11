@@ -1,7 +1,7 @@
 """平台素材图片：把渲染结果转存为 ``qqbot-media://`` 引用。
 
 平台素材最多 100 张、按最后引用时间滑动过期 90 天，所以这里按内容哈希做
-LRU 缓存并主动删除最旧的一张。上传失败时返回 ``None``，由调用方回退到 S3。
+LRU 缓存并主动删除最旧的一张。上传失败时返回 ``None``，由调用方降级。
 """
 
 from __future__ import annotations
@@ -114,7 +114,7 @@ async def _upload(
             data=content,
         )
     except Exception:
-        logger.warning("平台素材上传失败，回退 S3", exc_info=True)
+        logger.warning("平台素材上传失败", exc_info=True)
         return None
     await _evict(bot)
     _cache[cache_key] = (result.url, result.image_id)

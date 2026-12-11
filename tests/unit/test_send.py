@@ -163,6 +163,29 @@ async def test_send_uses_markdown_inline_image_and_passes_validation(
     QQBot._resolve_message_conflicts(message, is_group=True)
 
 
+async def test_send_falls_back_to_media_message(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    ctx = make_ctx()
+    captured: list[Message] = []
+
+    async def fake_send(event: Event, message: Message, **kwargs: object):  # type: ignore[no-untyped-def]
+        captured.append(message)
+        return type("R", (), {"id": "m1"})()
+
+    async def none(*args: object, **kwargs: object) -> None:
+        return None
+
+    monkeypatch.setattr(ctx.bot, "send", fake_send)
+    monkeypatch.setattr(send_mod, "media_url", none)
+
+    await ctx.send(text="标题", image=png_bytes())
+
+    assert [seg.type for seg in captured[0]] == ["file_image"]
+    assert [seg.type for seg in captured[1]] == ["mention_user", "markdown"]
+    assert "qqbot-media://" not in captured[1]["markdown"][0].data["markdown"].content
+
+
 async def test_card_can_carry_keyboard(monkeypatch: pytest.MonkeyPatch) -> None:
     ctx = make_ctx()
     captured: list[Message] = []

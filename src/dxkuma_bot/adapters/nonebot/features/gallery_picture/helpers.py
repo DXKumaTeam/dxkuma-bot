@@ -27,7 +27,7 @@ from dxkuma_bot.adapters.nonebot.send import (
     image_line,
     scaled_size,
 )
-from dxkuma_bot.adapters.storage import upload_static_image
+from dxkuma_bot.adapters.storage import MediaUnavailable, static_image_url
 from dxkuma_bot.config import settings
 
 RESOURCES = Path("resources")
@@ -116,7 +116,10 @@ def check_image(path: Path) -> bool:
 
 
 async def sticker_markdown(path: Path, caption: str) -> str:
-    url = await upload_static_image(path)
+    try:
+        url = await static_image_url(path)
+    except MediaUnavailable:
+        return escape_markdown(caption)
     with PILImage.open(path) as image:
         width, height = scaled_size(*image.size)
     line = image_line("表情", url, width, height)

@@ -52,7 +52,7 @@ async def test_media_url_returns_none_for_non_image(
     assert await media.media_url(b"plain", bot=bot) is None
 
 
-async def test_media_url_falls_back_on_upload_error(
+async def test_media_url_none_on_upload_error(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     bot = make_bot()

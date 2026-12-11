@@ -11,7 +11,7 @@
 | 互动回调被动回复         | `INTERACTION_CREATE` + `event_id`                                                 | 每个互动事件一次；先 `put_interaction` ack                                                                | `core` 互动路由                                    |
 | 加机器人/加好友被动回复  | `GROUP_ADD_ROBOT`、`FRIEND_ADD` + `event_id`                                      | 事件有效期内                                                                                              | `xcrease`                                          |
 | 语法高亮/内联图 markdown | `msg_type=2`，`![说明 #宽px #高px](url)`                                          | content 与 text 互斥；图片 URL 会被平台转存                                                               | 所有渲染/贴纸消息                                  |
-| 平台素材图片             | `upload_media_image` → `qqbot-media://`                                           | 10MB，png/jpeg/gif/webp，全机器人 100 张，最后引用后 90 天滑动过期；`USE_PLATFORM_MEDIA=false` 可整体关闭 | `nonebot/media.py`，S3 兜底                        |
+| 平台素材图片             | `upload_media_image` → `qqbot-media://`                                           | 10MB，png/jpeg/gif/webp，全机器人 100 张，最后引用后 90 天滑动过期；`USE_PLATFORM_MEDIA=false` 可整体关闭，改用独立媒体消息 | `nonebot/media.py`                                 |
 | 图文卡片                 | `msg_type=8`，`MessageCard(type=tuwen)`                                           | title ≤50、description ≤200、url/pic_url 必须 https ≤1024                                                 | `gallery_video`，群与 C2C                          |
 | 键盘回调按钮             | `action.type=1`、`id`/`data`、指定用户 permission                                 | 每行 ≤5、总 ≤25、label ≤10                                                                                | `send.action_button`                               |
 | 二次确认                 | `action.modal`                                                                    | content ≤40 字符且不能含 URL；确认/取消文案 ≤4                                                            | 猜歌“结束”                                         |
@@ -56,7 +56,7 @@
 - 素材上传是 prepare/PUT/complete 三段式，唯一图片过多时会挤占 100 张上限；缓存
   只保留 64 张并淘汰最旧。
 - `qqbot-media://` 只有 QQ 客户端能解析；要把图片交给渲染服务拉取时（如
-  gallery-caption 的 `thumbnailUrl`）仍用 S3 公网 URL，消息内联再转平台素材。
+  gallery-caption 的 `thumbnailUrl`）改用 data URI，消息内联仍走平台素材。
 
 ## 升级固定提交时的检查点
 

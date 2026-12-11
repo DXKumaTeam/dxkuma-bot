@@ -1,18 +1,19 @@
 from __future__ import annotations
 
 import asyncio
-import io
 import random
 import re
 
 from dxkuma_bot.adapters.http.renderer import render_client
 from dxkuma_bot.adapters.nonebot.send import (
     action_button,
-    image_line,
+    escape_markdown,
     inline_image,
-    scaled_size,
 )
-from dxkuma_bot.adapters.storage import upload_bytes
+from dxkuma_bot.adapters.storage import (
+    MediaUnavailable,
+    thumbnail_data_url,
+)
 from dxkuma_bot.application import commands
 from dxkuma_bot.application.payload import Payload
 from dxkuma_bot.application.registry import Entry, Scene
@@ -43,15 +44,6 @@ def caption_data(item_id: str, like_count: int, thumbnail_url: str, nsfw: bool) 
         "thumbnailUrl": thumbnail_url,
         "nsfw": nsfw,
     }
-
-
-def _direct_markdown(content: bytes, alt: str, url: str) -> str:
-    try:
-        with helpers.PILImage.open(io.BytesIO(content)) as image:
-            width, height = scaled_size(*image.size)
-    except Exception:
-        return image_line(alt, url, 320, 320)
-    return image_line(alt, url, width, height)
 
 
 def _pick_picture(path) -> bytes | None:
@@ -91,15 +83,20 @@ async def _random_picture(ctx, params) -> None:  # type: ignore[no-untyped-def]
         return
 
     value = helpers.item_id(content)
-    # 渲染服务拉取不到 qqbot-media 协议，缩略图仍用公网 S3；消息内联再走平台素材。
-    url = await upload_bytes(content, "gallery")
     poll = await helpers.poll_count(value)
-    data = caption_data(value, poll, url, count_type == "nsfw")
     try:
-        rendered = await render_client.render("gallery-caption", data, scene="group")
+        thumb = await asyncio.to_thread(thumbnail_data_url, content)
+        rendered = await render_client.render(
+            "gallery-caption",
+            caption_data(value, poll, thumb, count_type == "nsfw"),
+            scene="group",
+        )
         markdown = await inline_image(rendered.content, value)
     except Exception:
-        markdown = _direct_markdown(content, value, url)
+        try:
+            markdown = await inline_image(content, value)
+        except MediaUnavailable:
+            markdown = escape_markdown(f"编号 {value} 的图发不出来，稍后再试吧~")
 
     payload = Payload.create(
         scene=ctx.scene,

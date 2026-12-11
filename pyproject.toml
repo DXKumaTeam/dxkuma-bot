@@ -6,7 +6,6 @@ readme = "README.md"
 requires-python = ">=3.13"
 license = "AGPL-3.0-or-later"
 dependencies = [
-  "aiobotocore>=3.10.0",
   "aiofiles>=25.1.0",
   "audioop-lts>=0.2.2",
   "bilibili-api-python>=17.4.2",
