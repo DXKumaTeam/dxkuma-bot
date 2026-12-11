@@ -16,7 +16,7 @@ Lemonkuma 是同级 Prober（非上游包装）。bot 以 OAuth 机密客户端�
 5. 日常取票：`POST /oauth/token` `grant_type=urn:ietf:params:oauth:grant-type:on-behalf-of`，票缓存在过期前。`consent_required` / `scope not granted` → 视为未绑，转重新绑定。
 6. 解绑：撤销授权并清 subject。
 
-存量 LXNS 个人令牌：`POST /links/lxns/import` `{external_id, personal_token}`（Lemonkuma #17，被持久化阻塞；落地前 device 为唯一路径）；401 转 NeedsReexchange，不覆盖已有 OAuth 链接。
+存量 LXNS 个人令牌：`POST /links/lxns/import` `{external_id, personal_token}`（Lemonkuma #17）；无效密钥 400，同步 401 转 NeedsReexchange，不覆盖已有 OAuth 链接。
 
 ## 数据端点
 
@@ -24,7 +24,7 @@ Lemonkuma 是同级 Prober（非上游包装）。bot 以 OAuth 机密客户端�
 - `GET /players/{subject_ref}/profile`
 - `GET /players/{subject_ref}/bests`
 - `GET /players/{subject_ref}/records?page=`
-- `GET /players/{subject_ref}/records/all`（科技检测）
+- `GET /players/{subject_ref}/records/all`（科技检测；超过 10,000 行截断）
 - `GET /players/{subject_ref}/records/{song_id}?song_type=standard|dx|utage`
 
 单曲端点缺省 `song_type` 时：该 id 只有一种谱面就直接返回；SD/DX 同号都有记录则 409 `AMBIGUOUS_SONG`，`details.options` 给出可取值。
