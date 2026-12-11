@@ -56,6 +56,17 @@ def _match(items: list[dict], word: str) -> list[dict]:
     return found
 
 
+def picker_data(kind: str, selected: str, items: list[dict]) -> dict:
+    return {
+        "kind": kind,
+        "selected": selected,
+        "items": [
+            {"id": item["id"], "name": item["name"], "imageUrl": item["url"]}
+            for item in items
+        ],
+    }
+
+
 async def _send_picker(ctx, kind: str, items: list[dict], heading: str) -> None:  # type: ignore[no-untyped-def]
     shown = items[:MATCH_LIMIT]
     rows: list[list] = []
@@ -76,14 +87,7 @@ async def _send_picker(ctx, kind: str, items: list[dict], heading: str) -> None:
     async with session_scope() as db:
         config = await repo.get_config(db, ctx.user_id)
         selected = getattr(config, kind)
-    data = {
-        "kind": kind,
-        "selected": selected,
-        "items": [
-            {"id": item["id"], "name": item["name"], "imageUrl": item["url"]}
-            for item in shown
-        ],
-    }
+    data = picker_data(kind, selected, shown)
     try:
         rendered = await render_client.render(
             "setting-picker",

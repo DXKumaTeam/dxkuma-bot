@@ -73,6 +73,10 @@ def buttons_for(ctx: Ctx, page: MenuPage) -> list[list]:
     return rows
 
 
+def poster_data(title: str, scene: str) -> dict:
+    return {"title": title, "scene": scene}
+
+
 async def open_page(ctx: Ctx, page_id: str) -> None:
     if ctx.scene == "c2c" and registry.page_by_id(f"{page_id}.c2c"):
         page_id = f"{page_id}.c2c"
@@ -84,7 +88,7 @@ async def open_page(ctx: Ctx, page_id: str) -> None:
     try:
         rendered = await render_client.render(
             "menu-poster",
-            {"title": page.title, "scene": ctx.scene},
+            poster_data(page.title, ctx.scene),
             cache_key=f"poster:{page.id}:{ctx.scene}",
             scene=ctx.scene,
         )

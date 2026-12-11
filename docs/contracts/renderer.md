@@ -32,7 +32,7 @@
 
 ### 新端点 schema 草案
 
-精确 required/limits 由渲染器 openapi 落定，下列字段为 bot 侧会发送的全集：
+精确 required/limits 由渲染器 openapi 落定，下列字段为 bot 侧会发送的全集。可合入 openapi 的 `components.schemas` 草案见 `renderer-schemas.yaml`，由 `tests/contract/test_renderer_payloads.py` 用实际 payload 校验；合入后删除该文件。
 
 - `MenuPosterData`：`title`、`scene`（group|c2c）。
 - `SettingPickerData`：`kind`（frame|plate|icon）、`selected`、`items[{id,name,imageUrl}]`（≤25）。
@@ -59,7 +59,7 @@
 ## 已知契约差异（渲染器待改）
 
 - `RecordCardData.extraInfo` 在 openapi 中声明为 `integer`，但 `RecordCard.svelte` 用 `fmt(...,2)` 展示 fit 原等级差与标准差，bot 会发送小数；请把 schema 放宽为 `number`，否则严格校验会 400。
-- 新增九端点尚未进入 openapi；`check-report` 落地前 `科技含量` 恒走 markdown 摘要。
+- 新增九端点尚未进入 openapi（schema 草案见 `renderer-schemas.yaml`）；`check-report` 落地前 `科技含量` 恒走 markdown 摘要。
 
 ## 场景能力
 

@@ -36,6 +36,15 @@ RAND_PIC = Entry(
 groups: dict[str, list] = {}
 
 
+def caption_data(item_id: str, like_count: int, thumbnail_url: str, nsfw: bool) -> dict:
+    return {
+        "itemId": item_id,
+        "likeCount": like_count,
+        "thumbnailUrl": thumbnail_url,
+        "nsfw": nsfw,
+    }
+
+
 def _direct_markdown(content: bytes, alt: str, url: str) -> str:
     try:
         with helpers.PILImage.open(io.BytesIO(content)) as image:
@@ -85,12 +94,7 @@ async def _random_picture(ctx, params) -> None:  # type: ignore[no-untyped-def]
     # 渲染服务拉取不到 qqbot-media 协议，缩略图仍用公网 S3；消息内联再走平台素材。
     url = await upload_bytes(content, "gallery")
     poll = await helpers.poll_count(value)
-    data = {
-        "itemId": value,
-        "likeCount": poll,
-        "thumbnailUrl": url,
-        "nsfw": count_type == "nsfw",
-    }
+    data = caption_data(value, poll, url, count_type == "nsfw")
     try:
         rendered = await render_client.render("gallery-caption", data, scene="group")
         markdown = await inline_image(rendered.content, value)

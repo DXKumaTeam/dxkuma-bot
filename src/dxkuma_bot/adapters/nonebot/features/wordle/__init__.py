@@ -368,6 +368,19 @@ async def tip(ctx: Ctx, index: int | None) -> None:
     await ctx.send.text(f"第{target['index']}首歌的{key}是{value}mai~")
 
 
+def cover_data(index: int, jacket_url: str, geometry: dict) -> dict:
+    return {
+        "index": index,
+        "jacketUrl": jacket_url,
+        "crop": {
+            "x": geometry["x"],
+            "y": geometry["y"],
+            "w": geometry["width"],
+            "h": geometry["height"],
+        },
+    }
+
+
 async def cover(ctx: Ctx, index: int | None) -> None:
     group_id = ctx.group_id
     if group_id is None:
@@ -384,16 +397,7 @@ async def cover(ctx: Ctx, index: int | None) -> None:
         return
     rng = np.random.default_rng()
     cropped, geometry = await asyncio.to_thread(songs.cover_crop, raw_cover, rng)
-    data = {
-        "index": target["index"],
-        "jacketUrl": songs.jacket_url(target["song_id"]),
-        "crop": {
-            "x": geometry["x"],
-            "y": geometry["y"],
-            "w": geometry["width"],
-            "h": geometry["height"],
-        },
-    }
+    data = cover_data(target["index"], songs.jacket_url(target["song_id"]), geometry)
     try:
         rendered = await render_client.render("cover-crop", data, scene=ctx.scene)
         image = await inline_image(rendered.content, "封面提示")
