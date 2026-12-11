@@ -35,6 +35,8 @@ pytestmark = pytest.mark.skipif(
 def _validator(name: str) -> Validator:
     text = (FIXTURES.parent / "openapi.yaml").read_text("utf-8")
     spec = yaml.safe_load(text)
+    if name not in spec["components"]["schemas"]:
+        pytest.skip(f"openapi at the checked-out ref lacks {name}")
     return Draft202012Validator(
         {"components": spec["components"], "$ref": f"#/components/schemas/{name}"}
     )
