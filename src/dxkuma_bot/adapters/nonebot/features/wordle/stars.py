@@ -23,14 +23,12 @@ DAILY_BONUS_CAUSE = "签到"
 
 
 def _local_date(time: int) -> date:
-    return datetime.fromtimestamp(time, UTC).astimezone(
-        ZoneInfo(settings.timezone)
-    ).date()
+    return (
+        datetime.fromtimestamp(time, UTC).astimezone(ZoneInfo(settings.timezone)).date()
+    )
 
 
-async def _claim_daily_bonus(
-    session: AsyncSession, owner_id: int, time: int
-) -> bool:
+async def _claim_daily_bonus(session: AsyncSession, owner_id: int, time: int) -> bool:
     reward_date = _local_date(time)
     exists = await session.scalar(
         select(StarDailyBonus.owner_id).where(
@@ -42,27 +40,19 @@ async def _claim_daily_bonus(
         return False
     try:
         async with session.begin_nested():
-            session.add(
-                StarDailyBonus(
-                    owner_id=owner_id, reward_date=reward_date
-                )
-            )
+            session.add(StarDailyBonus(owner_id=owner_id, reward_date=reward_date))
             await session.flush()
     except IntegrityError:
         return False
     return True
 
 
-async def _balance_row(
-    session: AsyncSession, owner_id: int
-) -> StarBalance:
+async def _balance_row(session: AsyncSession, owner_id: int) -> StarBalance:
     row = await session.get(StarBalance, owner_id)
     if row is None:
         try:
             async with session.begin_nested():
-                row = StarBalance(
-                    owner_id=owner_id, balance=INITIAL_STAR_BALANCE
-                )
+                row = StarBalance(owner_id=owner_id, balance=INITIAL_STAR_BALANCE)
                 session.add(row)
                 await session.flush()
         except IntegrityError:

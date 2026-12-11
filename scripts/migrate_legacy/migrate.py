@@ -182,9 +182,7 @@ async def main() -> None:
         config = next((c for c in configs if c["user_id"] == row["id"]), None)
         import hashlib
 
-        ref = "ref:" + hashlib.sha256(
-            f"{client_id}:{row['id']}".encode()
-        ).hexdigest()
+        ref = "ref:" + hashlib.sha256(f"{client_id}:{row['id']}".encode()).hexdigest()
         bind_rows.append(
             {
                 "user_id": row["id"],
@@ -192,7 +190,8 @@ async def main() -> None:
                 "status": "unbound",
                 "binding_label": (
                     f"QQ {config['legacy_qq_id'][:2]}****{config['legacy_qq_id'][-2:]}"
-                    if config and config.get("legacy_qq_id")
+                    if config
+                    and config.get("legacy_qq_id")
                     and len(config["legacy_qq_id"]) >= 7
                     else None
                 ),
@@ -210,15 +209,24 @@ async def main() -> None:
 
     for table, cols in (
         ("bootstrap_tokens", "token, created_at"),
-        ("pending_bindings", "requester_platform, requester_external_id, code, created_at"),
+        (
+            "pending_bindings",
+            "requester_platform, requester_external_id, code, created_at",
+        ),
         ("pending_notices", "platform, external_id, text, created_at"),
         ("star_balances", "owner_id, balance, is_infinite"),
         ("star_actions", "owner_id, before, after, cause, created_at"),
         ("star_daily_bonuses", "owner_id, reward_date"),
-        ("ranking_records", "id, owner_id, week_key, sfw_count, nsfw_count, video_count, created_at"),
+        (
+            "ranking_records",
+            "id, owner_id, week_key, sfw_count, nsfw_count, video_count, created_at",
+        ),
         ("song_aliases", "id, song_id, alias"),
         ("bvid_records", "bvid"),
-        ("behavior_logs", "id, user_hash, command_type, subcommand, full_message, log_time"),
+        (
+            "behavior_logs",
+            "id, user_hash, command_type, subcommand, full_message, log_time",
+        ),
         ("gallery_poll", "id, item_id, user_hash, created_at"),
     ):
         rows = await fetch(old, f"SELECT {cols} FROM {table}")
@@ -263,7 +271,9 @@ async def main() -> None:
     stats["group_identities"] += len(gident)
 
     # 群哈希 → 新群 id（旧 bot 用任意平台群标识算 hash）
-    all_gident = await fetch(old, "SELECT platform, external_id, group_id FROM group_identities")
+    all_gident = await fetch(
+        old, "SELECT platform, external_id, group_id FROM group_identities"
+    )
     hash_to_group: dict[str, int] = {}
     group_by_raw: dict[str, int] = {}
     for row in all_gident:
@@ -348,7 +358,8 @@ async def main() -> None:
 
     # ---- wordle：仅保留群 ----
     games = [
-        r for r in await fetch(old, "SELECT group_id, updated_at FROM wordle_games")
+        r
+        for r in await fetch(old, "SELECT group_id, updated_at FROM wordle_games")
         if r["group_id"] in keep
     ]
     if not args.dry_run:
@@ -364,7 +375,7 @@ async def main() -> None:
         r
         for r in await fetch(
             old,
-            "SELECT id, group_id, \"index\", title, song_id, is_correct, pic_count,"
+            'SELECT id, group_id, "index", title, song_id, is_correct, pic_count,'
             " aud_count, opc_count FROM wordle_game_contents",
         )
         if r["group_id"] in keep
@@ -372,7 +383,7 @@ async def main() -> None:
     if not args.dry_run:
         await execute(
             new,
-            "INSERT INTO wordle_game_contents (id, group_id, \"index\", title, song_id,"
+            'INSERT INTO wordle_game_contents (id, group_id, "index", title, song_id,'
             " is_correct, pic_count, aud_count, opc_count) VALUES (:id, :group_id,"
             " :index, :title, :song_id, :is_correct, :pic_count, :aud_count,"
             " :opc_count) ON CONFLICT DO NOTHING",
@@ -385,7 +396,11 @@ async def main() -> None:
         ("wordle_opened_chars", "id, group_id, char, owner_id", None),
         ("wordle_tips", "id, game_content_id, tip", "game_content_id"),
         ("wordle_parts", "id, game_content_id, owner_id", "game_content_id"),
-        ("wordle_scores", "id, owner_id, oc_times, it_times, pt_times, ad_times, is_guesser, score", None),
+        (
+            "wordle_scores",
+            "id, owner_id, oc_times, it_times, pt_times, ad_times, is_guesser, score",
+            None,
+        ),
         ("wordle_times", "id, owner_id, created_at", None),
     ):
         rows = await fetch(old, f"SELECT {cols} FROM {table}")

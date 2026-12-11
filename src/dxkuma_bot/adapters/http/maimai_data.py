@@ -1018,8 +1018,7 @@ def normalize_record(record: dict, current_title: str = "") -> dict | None:
     else:
         kind = song_type(song.get("type") if song else record.get("type"))
         if "chart" not in record and (
-            (kind == 2 and song_id < 100000)
-            or (kind == 3 and song_id > 100000)
+            (kind == 2 and song_id < 100000) or (kind == 3 and song_id > 100000)
         ):
             song_id += 10000
     notes = chart.get("notes") or record.get("notes") or {}

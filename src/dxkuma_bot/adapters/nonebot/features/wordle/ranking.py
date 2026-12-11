@@ -55,9 +55,7 @@ class WordleRanking:
         ad_times: int,
         is_guesser: bool,
     ) -> None:
-        score = self._compute_score(
-            oc_times, it_times, pt_times, ad_times, is_guesser
-        )
+        score = self._compute_score(oc_times, it_times, pt_times, ad_times, is_guesser)
         session.add(
             WordleScore(
                 owner_id=owner_id,
@@ -74,9 +72,7 @@ class WordleRanking:
     async def avg_scores(
         self, session: AsyncSession
     ) -> list[tuple[int, Fraction, int]]:
-        rows = await session.execute(
-            select(WordleScore.owner_id, WordleScore.score)
-        )
+        rows = await session.execute(select(WordleScore.owner_id, WordleScore.score))
         score_map: dict[int, tuple[Fraction, int]] = {}
         for owner_id, raw_score in rows:
             score = self._to_fraction(raw_score)
@@ -96,9 +92,7 @@ class WordleRanking:
     ) -> tuple[Fraction, int]:
         rows = list(
             await session.scalars(
-                select(WordleScore.score).where(
-                    WordleScore.owner_id == owner_id
-                )
+                select(WordleScore.score).where(WordleScore.owner_id == owner_id)
             )
         )
         if not rows:

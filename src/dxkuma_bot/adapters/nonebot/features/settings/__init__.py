@@ -56,9 +56,7 @@ def _match(items: list[dict], word: str) -> list[dict]:
     return found
 
 
-async def _send_picker(
-    ctx, kind: str, items: list[dict], heading: str
-) -> None:  # type: ignore[no-untyped-def]
+async def _send_picker(ctx, kind: str, items: list[dict], heading: str) -> None:  # type: ignore[no-untyped-def]
     shown = items[:MATCH_LIMIT]
     rows: list[list] = []
     row: list = []
@@ -109,9 +107,7 @@ async def _send_picker(
     await ctx.send.send(markdown=markdown, keyboard_rows=rows)
 
 
-async def _apply(
-    ctx, kind: str, item: dict
-) -> None:  # type: ignore[no-untyped-def]
+async def _apply(ctx, kind: str, item: dict) -> None:  # type: ignore[no-untyped-def]
     label, field = SPECS[kind]
     async with session_scope() as db:
         config = await repo.get_config(db, ctx.user_id)
@@ -125,9 +121,7 @@ async def _apply(
     await ctx.send.send(markdown=markdown)
 
 
-async def _pick(
-    ctx, kind: str, word: str
-) -> None:  # type: ignore[no-untyped-def]
+async def _pick(ctx, kind: str, word: str) -> None:  # type: ignore[no-untyped-def]
     label = SPECS[kind][0]
     items = await lxns.fetch_collections(kind)
     if not word:

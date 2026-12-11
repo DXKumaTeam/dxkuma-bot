@@ -21,9 +21,7 @@ STATUS_SERVICE_NAMES = {
 
 
 async def _get_json(url: str) -> dict[str, Any]:
-    async with AsyncClient(
-        http2=True, follow_redirects=True, timeout=5.0
-    ) as session:
+    async with AsyncClient(http2=True, follow_redirects=True, timeout=5.0) as session:
         response = await session.get(url, headers={"User-Agent": USER_AGENT})
         response.raise_for_status()
     data = response.json()
@@ -98,11 +96,7 @@ def _state_icon(state: str | None) -> str:
 
 
 def format_status(status: dict[str, Any]) -> str:
-    state = (
-        status.get("verdict_text")
-        or status.get("status_text")
-        or "未知"
-    )
+    state = status.get("verdict_text") or status.get("status_text") or "未知"
     lines = [f"舞萌DX状态：{state}"]
 
     summary = status.get("summary")
@@ -118,9 +112,7 @@ def format_status(status: dict[str, Any]) -> str:
             latency_text = f"，{latency} ms" if latency is not None else ""
             name = service.get("name") or service.get("key") or "未知服务"
             icon = _state_icon(service.get("state"))
-            lines.append(
-                f"  {icon}{name}：{state_text}{latency_text}"
-            )
+            lines.append(f"  {icon}{name}：{state_text}{latency_text}")
 
     latency = status.get("latency") or {}
     latency_parts = []

@@ -57,15 +57,11 @@ def new_opened(game_data: dict) -> list[tuple[int, str, int]]:
         if title_all_opened(
             content["title"], game_data["opened_chars"], songs.readings
         ):
-            found.append(
-                (content["index"], content["title"], content["song_id"])
-            )
+            found.append((content["index"], content["title"], content["song_id"]))
     return found
 
 
-def guess_success(
-    game_data: dict, song_ids: list[int]
-) -> list[tuple[int, str, int]]:
+def guess_success(game_data: dict, song_ids: list[int]) -> list[tuple[int, str, int]]:
     return [
         (content["index"], content["title"], content["song_id"])
         for content in game_data["game_contents"]
@@ -74,9 +70,7 @@ def guess_success(
 
 
 def is_game_over(game_data: dict) -> bool:
-    return all(
-        content["is_correct"] for content in game_data["game_contents"]
-    )
+    return all(content["is_correct"] for content in game_data["game_contents"])
 
 
 async def calculate_ranking(
@@ -133,9 +127,7 @@ async def announce_correct(
         )
 
         res_id = song_id % 10000
-        page_url = (
-            f"https://maimai.lxns.net/songs?game=maimai&song_id={res_id}"
-        )
+        page_url = f"https://maimai.lxns.net/songs?game=maimai&song_id={res_id}"
         lines = [f"猜对啦~🎉第{index}首歌是——", escape_markdown(title)]
         try:
             cover = await songs.fetch_jacket(song_id)
@@ -161,9 +153,7 @@ async def announce_correct(
 def board_data(game_data: dict) -> dict:
     lines = board_lines(game_data, songs.readings)
     contents = []
-    for content, line in zip(
-        game_data["game_contents"], lines, strict=True
-    ):
+    for content, line in zip(game_data["game_contents"], lines, strict=True):
         contents.append(
             {
                 "index": content["index"],
@@ -172,19 +162,11 @@ def board_data(game_data: dict) -> dict:
             }
         )
     return {
-        "openedChars": [
-            {"char": char} for char in game_data["opened_chars"]
-        ],
+        "openedChars": [{"char": char} for char in game_data["opened_chars"]],
         "used": {
-            "pic": sum(
-                item["pic_times"] for item in game_data["game_contents"]
-            ),
-            "aud": sum(
-                item["aud_times"] for item in game_data["game_contents"]
-            ),
-            "opc": sum(
-                item["opc_times"] for item in game_data["game_contents"]
-            ),
+            "pic": sum(item["pic_times"] for item in game_data["game_contents"]),
+            "aud": sum(item["aud_times"] for item in game_data["game_contents"]),
+            "opc": sum(item["opc_times"] for item in game_data["game_contents"]),
         },
         "contents": contents,
         "opened": game_data["opened_chars"],
@@ -199,9 +181,7 @@ def board_data(game_data: dict) -> dict:
                 "audio": content["aud_times"],
                 "characters": content["opc_times"],
             }
-            for content, line in zip(
-                game_data["game_contents"], lines, strict=True
-            )
+            for content, line in zip(game_data["game_contents"], lines, strict=True)
         ],
         "timezone": "UTC+4",
     }
@@ -222,9 +202,7 @@ async def send_board(ctx: Ctx, game_data: dict) -> None:
 
 
 async def send_success(ctx: Ctx, game_data: dict) -> None:
-    await ctx.send.send(
-        markdown=escape_markdown("\r\n".join(success_lines(game_data)))
-    )
+    await ctx.send.send(markdown=escape_markdown("\r\n".join(success_lines(game_data))))
 
 
 def _mask(value: str) -> str:
@@ -233,9 +211,7 @@ def _mask(value: str) -> str:
     return value
 
 
-async def display_names(
-    session: AsyncSession, owner_ids: list[int]
-) -> dict[int, str]:
+async def display_names(session: AsyncSession, owner_ids: list[int]) -> dict[int, str]:
     if not owner_ids:
         return {}
     rows = await session.execute(
@@ -251,11 +227,7 @@ async def display_names(
 
 
 def local_time(when: int) -> str:
-    return (
-        datetime.fromtimestamp(when, UTC)
-        .astimezone()
-        .strftime("%Y-%m-%d %H:%M")
-    )
+    return datetime.fromtimestamp(when, UTC).astimezone().strftime("%Y-%m-%d %H:%M")
 
 
 async def send_audio(raw: bytes) -> None:

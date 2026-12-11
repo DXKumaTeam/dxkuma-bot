@@ -163,7 +163,7 @@ async def test_send_uses_markdown_inline_image_and_passes_validation(
     QQBot._resolve_message_conflicts(message, is_group=True)
 
 
-async def test_card_is_sent_alone(monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_card_can_carry_keyboard(monkeypatch: pytest.MonkeyPatch) -> None:
     ctx = make_ctx()
     captured: list[Message] = []
 
@@ -180,7 +180,7 @@ async def test_card_is_sent_alone(monkeypatch: pytest.MonkeyPatch) -> None:
     await ctx.send(
         card=card, keyboard_rows=[[link_button("去看", "https://example.com")]]
     )
-    assert [seg.type for seg in captured[0]] == ["card"]
+    assert [seg.type for seg in captured[0]] == ["card", "keyboard"]
     QQBot._resolve_message_conflicts(captured[0], is_group=True)
 
 

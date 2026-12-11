@@ -62,22 +62,16 @@ async def _purge(session: AsyncSession, record: WordleGame) -> None:
             delete(WordlePart).where(WordlePart.game_content_id.in_(ids))
         )
     await session.execute(
-        delete(WordleGameContent).where(
-            WordleGameContent.group_id == record.group_id
-        )
+        delete(WordleGameContent).where(WordleGameContent.group_id == record.group_id)
     )
     await session.execute(
-        delete(WordleOpenedChar).where(
-            WordleOpenedChar.group_id == record.group_id
-        )
+        delete(WordleOpenedChar).where(WordleOpenedChar.group_id == record.group_id)
     )
     await session.delete(record)
     await session.flush()
 
 
-async def get_active(
-    session: AsyncSession, group_id: int
-) -> WordleGame | None:
+async def get_active(session: AsyncSession, group_id: int) -> WordleGame | None:
     record = await session.get(WordleGame, group_id)
     if record is None:
         return None
@@ -130,9 +124,7 @@ async def start(session: AsyncSession, group_id: int) -> dict:
     return await build_data(session, group_id)
 
 
-async def get_data(
-    session: AsyncSession, group_id: int
-) -> dict | None:
+async def get_data(session: AsyncSession, group_id: int) -> dict | None:
     record = await get_active(session, group_id)
     if record is None:
         return None
@@ -151,9 +143,7 @@ async def game_over(session: AsyncSession, group_id: int) -> dict | None:
 async def build_data(session: AsyncSession, group_id: int) -> dict:
     opened = list(
         await session.scalars(
-            select(WordleOpenedChar.char).where(
-                WordleOpenedChar.group_id == group_id
-            )
+            select(WordleOpenedChar.char).where(WordleOpenedChar.group_id == group_id)
         )
     )
     records = list(
@@ -209,9 +199,7 @@ async def _participant(
         )
     )
     if exists is None:
-        session.add(
-            WordlePart(game_content_id=content.id, owner_id=owner_id)
-        )
+        session.add(WordlePart(game_content_id=content.id, owner_id=owner_id))
         await session.flush()
 
 
@@ -243,9 +231,7 @@ async def _touch(session: AsyncSession, group_id: int) -> None:
         record.updated_at = _now()
 
 
-async def add_tip(
-    session: AsyncSession, group_id: int, index: int, tip: str
-) -> bool:
+async def add_tip(session: AsyncSession, group_id: int, index: int, tip: str) -> bool:
     content = await _content(session, group_id, index)
     if content is None:
         return False
@@ -281,9 +267,7 @@ async def increment_counter(
     return True
 
 
-async def mark_correct(
-    session: AsyncSession, group_id: int, index: int
-) -> bool:
+async def mark_correct(session: AsyncSession, group_id: int, index: int) -> bool:
     content = await _content(session, group_id, index)
     if content is None:
         return False
@@ -334,18 +318,12 @@ async def open_char(
         return OpenCharStatus.EXIST, None
 
     for value in fresh:
-        session.add(
-            WordleOpenedChar(
-                group_id=group_id, char=value, owner_id=owner_id
-            )
-        )
+        session.add(WordleOpenedChar(group_id=group_id, char=value, owner_id=owner_id))
     await session.flush()
 
     contents = list(
         await session.scalars(
-            select(WordleGameContent).where(
-                WordleGameContent.group_id == group_id
-            )
+            select(WordleGameContent).where(WordleGameContent.group_id == group_id)
         )
     )
     for content in contents:

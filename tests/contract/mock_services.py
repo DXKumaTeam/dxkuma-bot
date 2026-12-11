@@ -8,7 +8,6 @@ from dataclasses import dataclass, field
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 PNG = base64.b64decode(
-
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDw"
     "AEhQGAhKmMIQAAAABJRU5ErkJggg=="
 )
@@ -151,10 +150,7 @@ class LemonkumaMock:
                                 {"access_token": f"at-{code}", "expires_in": 300},
                             )
                         return self._json(400, {"error": "authorization_pending"})
-                    if (
-                        grant
-                        == "urn:ietf:params:oauth:grant-type:on-behalf-of"
-                    ):
+                    if grant == "urn:ietf:params:oauth:grant-type:on-behalf-of":
                         ticket = mock.issue_ticket(body["subject_ref"])
                         return self._json(
                             200, {"access_token": ticket, "expires_in": 300}
@@ -163,9 +159,10 @@ class LemonkumaMock:
 
             def do_GET(self) -> None:
                 mock.calls.append(self.path)
-                if self.headers.get("Authorization", "").removeprefix(
-                    "Bearer "
-                ) not in mock.tickets:
+                if (
+                    self.headers.get("Authorization", "").removeprefix("Bearer ")
+                    not in mock.tickets
+                ):
                     return self._json(401, {"code": "UNAUTHENTICATED"})
                 if self.path.startswith("/players/") and self.path.endswith("/bests"):
                     return self._json(200, {"everRecords": [], "currentRecords": []})

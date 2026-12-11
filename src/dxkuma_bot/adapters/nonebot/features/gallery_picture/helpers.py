@@ -164,9 +164,7 @@ async def register_message(group_id: int, message_id: str, value: str) -> None:
         row = await db.scalar(stmt)
         if row is None:
             db.add(
-                GalleryMessage(
-                    group_id=group_id, message_id=message_id, item_id=value
-                )
+                GalleryMessage(group_id=group_id, message_id=message_id, item_id=value)
             )
         else:
             row.item_id = value

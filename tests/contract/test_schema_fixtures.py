@@ -122,9 +122,7 @@ def test_sheet_payloads_match_schema() -> None:
         maimai_data.theory_sheet_data(song, 0, stats, utage=False)
     )
     _validator("RecordSheet").validate(
-        maimai_data.record_sheet_data(
-            song, 0, stats, [_normalized()], utage=False
-        )
+        maimai_data.record_sheet_data(song, 0, stats, [_normalized()], utage=False)
     )
 
 

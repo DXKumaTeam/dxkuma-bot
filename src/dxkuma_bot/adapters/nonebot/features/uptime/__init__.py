@@ -40,18 +40,14 @@ async def _maiup(ctx, params) -> None:  # type: ignore[no-untyped-def]
         return
 
     status_text = format_status(status)
-    series = (
-        get_latency_series(history) if isinstance(history, dict) else {}
-    )
+    series = get_latency_series(history) if isinstance(history, dict) else {}
     if not series:
         await ctx.send.text(status_text)
         return
 
     data = _chart_data(series, status_text, _online(status))
     try:
-        rendered = await render_client.render(
-            "uptime-chart", data, scene=ctx.scene
-        )
+        rendered = await render_client.render("uptime-chart", data, scene=ctx.scene)
         image = await inline_image(rendered.content, "延迟曲线")
     except Exception:
         await ctx.send.text(status_text)
@@ -59,11 +55,7 @@ async def _maiup(ctx, params) -> None:  # type: ignore[no-untyped-def]
 
     await ctx.send.send(
         markdown=(
-            escape_markdown(status_text)
-            + "\r\n\r\n"
-            + image
-            + "\r\n\r\n"
-            + DISCLAIMER
+            escape_markdown(status_text) + "\r\n\r\n" + image + "\r\n\r\n" + DISCLAIMER
         )
     )
 
@@ -91,9 +83,7 @@ def _chart_data(
                 {
                     "ts": bucket * 15 * 60,
                     "latencyMs": latency,
-                    "time": datetime.fromtimestamp(
-                        bucket * 15 * 60, tz=UTC
-                    )
+                    "time": datetime.fromtimestamp(bucket * 15 * 60, tz=UTC)
                     .astimezone(tz)
                     .strftime("%H:%M"),
                     "name": name,

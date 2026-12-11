@@ -45,6 +45,7 @@ C2C_REPLY_LIMIT = 4
 GROUP_REPLY_LIMIT = 5
 GROUP_ADMIN_REPLY_LIMIT = 50
 STATE_TTL = 600
+UNSUPPORT_TIPS = "该版本暂不支持查看此消息，请升级至最新版 QQ。"
 
 logger = logging.getLogger("dxkuma_bot.send")
 
@@ -102,7 +103,12 @@ def action_button(
     permission = (
         Permission(type=0, specify_user_ids=[uid]) if uid else Permission(type=2)
     )
-    action = Action(type=1, data=button_id, permission=permission)
+    action = Action(
+        type=1,
+        data=button_id,
+        permission=permission,
+        unsupport_tips=UNSUPPORT_TIPS,
+    )
     if modal:
         action.modal = Modal(
             content=modal[:40], confirm_text="确认", cancel_text="取消"
@@ -123,7 +129,13 @@ def enter_button(label: str, command: str, *, style: int = 0) -> QQButton:
     return QQButton(
         id=command,
         render_data=RenderData(label=label[:10], visited_label=label[:10], style=style),
-        action=Action(type=2, data=command, enter=True),
+        action=Action(
+            type=2,
+            data=command,
+            enter=True,
+            permission=Permission(type=2),
+            unsupport_tips=UNSUPPORT_TIPS,
+        ),
     )
 
 
@@ -131,7 +143,12 @@ def link_button(label: str, url: str) -> QQButton:
     return QQButton(
         id=url,
         render_data=RenderData(label=label[:10], visited_label=label[:10], style=4),
-        action=Action(type=0, data=url),
+        action=Action(
+            type=0,
+            data=url,
+            permission=Permission(type=2),
+            unsupport_tips=UNSUPPORT_TIPS,
+        ),
     )
 
 
@@ -276,8 +293,9 @@ class SendContext:
     async def _send_card(
         self, card: MessageCardContent, rows: list[list[QQButton]] | None = None
     ) -> str | None:
-        # 固定版本适配器（a1ec39c）仍把 keyboard 判为与 card 冲突，卡片自带链接即可。
         segments: list = [QQSegment.card(MessageCard(type="tuwen", content=card))]
+        if rows:
+            segments.append(QQSegment.keyboard(keyboard(rows)))
         try:
             return self._response_id(await self._dispatch(QQMessage(segments)))
         except Exception:

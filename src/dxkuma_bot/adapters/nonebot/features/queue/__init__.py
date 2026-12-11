@@ -45,8 +45,7 @@ REMOVE_NAME_ERROR = (
 REMOVE_ALIAS_ERROR = "别名不能是空的，试试“删除别名”+机厅全名+空格+别名mai~"
 
 NOT_BOUND = (
-    "迪拉熊没有在绑定过的机厅中找到这家机厅呢，"
-    "可以试试发送“机厅有几卡”进行查询mai~"
+    "迪拉熊没有在绑定过的机厅中找到这家机厅呢，可以试试发送“机厅有几卡”进行查询mai~"
 )
 NO_ARCADE = "迪拉熊没有找到这家机厅mai~"
 ALREADY_BOUND = "迪拉熊已经帮你绑定过这家机厅了呢，可以试试发送“机厅有几卡”进行查询mai~"
@@ -129,9 +128,7 @@ async def _suggest(ctx: Ctx, text: str, label: str, command: str) -> None:
             markdown=escape_markdown(text), image=path, keyboard_rows=rows
         )
     else:
-        await ctx.send.send(
-            markdown=escape_markdown(text), keyboard_rows=rows
-        )
+        await ctx.send.send(markdown=escape_markdown(text), keyboard_rows=rows)
 
 
 async def _send_arcades(ctx: Ctx, ids: list[str]) -> None:
@@ -358,9 +355,7 @@ async def _list_count(ctx: Ctx, text: str) -> bool:
     group_id = ctx.group_id
     if group_id is None:
         return False
-    prefix: str | None = (
-        "" if text.casefold() in BARE_LIST else parse_list_prefix(text)
-    )
+    prefix: str | None = "" if text.casefold() in BARE_LIST else parse_list_prefix(text)
     if prefix is None:
         return False
     async with session_scope() as db:
@@ -418,15 +413,11 @@ async def _change_count(ctx: Ctx, text: str) -> bool:
 async def _count_rule(event: Event) -> bool:
     text = event.get_plaintext().strip()
     return bool(
-        LIST_RE.search(text)
-        or CHANGE_RE.search(text)
-        or text.casefold() in BARE_LIST
+        LIST_RE.search(text) or CHANGE_RE.search(text) or text.casefold() in BARE_LIST
     )
 
 
-_count_handler = on_message(
-    rule=_count_rule, priority=2**8, block=False
-)
+_count_handler = on_message(rule=_count_rule, priority=2**8, block=False)
 
 
 @_count_handler.handle()
@@ -441,9 +432,7 @@ async def _on_count(bot: Bot, event: Event, session: Uninfo) -> None:
         subcommand = "list_count"
     if done:
         async with session_scope() as db:
-            await behavior.log_behavior(
-                db, ctx.user_id, "queue", subcommand, text
-            )
+            await behavior.log_behavior(db, ctx.user_id, "queue", subcommand, text)
 
 
 async def _resolve_arcade(ctx: Ctx, args: dict) -> str | None:

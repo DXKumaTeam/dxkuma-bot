@@ -91,9 +91,7 @@ async def send_rank(ctx: Ctx) -> None:
         top = leaderboard[:10]
         names = await display_names(session, [oid for oid, _, _ in top])
     if not leaderboard:
-        text = (
-            f"{TITLE}\r\n\r\n在榜率：0.0000%\r\n\r\n{FOOTER}"
-        )
+        text = f"{TITLE}\r\n\r\n在榜率：0.0000%\r\n\r\n{FOOTER}"
         await ctx.send.send(markdown=escape_markdown(text))
         return
     ratio = Fraction(len(leaderboard), total) if total else Fraction()
@@ -109,9 +107,7 @@ async def send_rank(ctx: Ctx) -> None:
     )
     data = _chart_data(top, names, ratio)
     try:
-        rendered = await render_client.render(
-            "wordle-rank", data, scene=ctx.scene
-        )
+        rendered = await render_client.render("wordle-rank", data, scene=ctx.scene)
         image = await inline_image(rendered.content, "猜歌排行")
     except Exception:
         await ctx.send.send(markdown=escape_markdown(body))
@@ -126,22 +122,14 @@ async def send_rankth(ctx: Ctx) -> None:
     async with session_scope() as session:
         leaderboard, _total = await _available(session)
         index = next(
-            (
-                i
-                for i, (oid, _, _) in enumerate(leaderboard)
-                if oid == owner_id
-            ),
+            (i for i, (oid, _, _) in enumerate(leaderboard) if oid == owner_id),
             -1,
         )
         if index >= 0:
             lines = ["你在排行榜上的位置是——"]
             current_score, current_index = leaderboard[0][1], 1
             head = min(index, 2)
-            tail = (
-                2
-                if len(leaderboard) - index > 2
-                else len(leaderboard) - index - 1
-            )
+            tail = 2 if len(leaderboard) - index > 2 else len(leaderboard) - index - 1
             pad = head + tail
             start = index + 2 - pad
             end = index - 2 + pad
@@ -164,9 +152,7 @@ async def send_rankth(ctx: Ctx) -> None:
                 lines.append(("> " if i == index else "") + line)
         else:
             lines = ["你还没有上榜mai~"]
-            achi, times = await ranking.wordle_ranking.get_score(
-                session, owner_id
-            )
+            achi, times = await ranking.wordle_ranking.get_score(session, owner_id)
             lines.append(f"？. {format_percent(achi, 4)} × {times}")
     text = "\r\n".join([*lines, FOOTER])
     await ctx.send.send(markdown=escape_markdown(text), at_sender=True)

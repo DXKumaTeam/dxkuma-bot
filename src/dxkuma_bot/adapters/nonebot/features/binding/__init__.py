@@ -84,9 +84,7 @@ async def _bind(ctx, params) -> None:  # type: ignore[no-untyped-def]
     task = _polls.pop(ctx.user_id, None)
     if task:
         task.cancel()
-    _polls[ctx.user_id] = asyncio.create_task(
-        _poll(ctx, start.device_code, message_id)
-    )
+    _polls[ctx.user_id] = asyncio.create_task(_poll(ctx, start.device_code, message_id))
 
 
 async def _poll(ctx, device_code: str, message_id: str | None) -> None:  # type: ignore[no-untyped-def]

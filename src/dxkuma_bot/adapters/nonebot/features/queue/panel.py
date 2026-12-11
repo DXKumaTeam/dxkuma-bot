@@ -86,16 +86,13 @@ def panel_data(arcades: list[dict]) -> dict:
         if latest_arcade is not None
         else datetime.now(UTC)
     )
-    last_action = (
-        latest_arcade.get("last_action") if latest_arcade else None
-    )
+    last_action = latest_arcade.get("last_action") if latest_arcade else None
     return {
         "arcadeName": first["name"] if len(arcades) == 1 else "本群机厅",
         "count": sum(arcade["count"] for arcade in arcades),
         "updatedAt": latest.isoformat(),
         "members": [
-            {"name": f"{arcade['name']}：{arcade['count']}卡"}
-            for arcade in arcades
+            {"name": f"{arcade['name']}：{arcade['count']}卡"} for arcade in arcades
         ],
         "lastAction": (
             {

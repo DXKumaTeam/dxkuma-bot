@@ -16,17 +16,17 @@
 
 新增（本仓提出，渲染器评审命名）：
 
-| 端点 | 请求 schema | 用途 | 场景 |
-|---|---|---|---|
-| `/render/menu-poster` | `MenuPosterData` | 主菜单/功能页海报 | 群 + C2C，缓存 10min |
-| `/render/setting-picker` | `SettingPickerData` | 姓名框/背景/头像选项拼图 | 两场景，缓存 10min |
-| `/render/gallery-caption` | `GalleryCaptionData` | 图库缩略图 + 编号 + 点赞数 | 群 |
-| `/render/queue-panel` | `QueuePanelData` | 机厅状态面板 | 群 |
-| `/render/wordle-board` | `WordleBoardData` | 猜歌盘面 | 群 |
-| `/render/wordle-rank` | `WordleRankData` | 猜歌排行 | 群 |
-| `/render/check-report` | `CheckReportData` | 科技检测报告 | 两场景 |
-| `/render/uptime-chart` | `UptimeChartData` | 延迟曲线 | 两场景 |
-| `/render/cover-crop` | `CoverCropData` | 猜歌封面裁剪提示 | 群 |
+| 端点                      | 请求 schema          | 用途                       | 场景                 |
+| ------------------------- | -------------------- | -------------------------- | -------------------- |
+| `/render/menu-poster`     | `MenuPosterData`     | 主菜单/功能页海报          | 群 + C2C，缓存 10min |
+| `/render/setting-picker`  | `SettingPickerData`  | 姓名框/背景/头像选项拼图   | 两场景，缓存 10min   |
+| `/render/gallery-caption` | `GalleryCaptionData` | 图库缩略图 + 编号 + 点赞数 | 群                   |
+| `/render/queue-panel`     | `QueuePanelData`     | 机厅状态面板               | 群                   |
+| `/render/wordle-board`    | `WordleBoardData`    | 猜歌盘面                   | 群                   |
+| `/render/wordle-rank`     | `WordleRankData`     | 猜歌排行                   | 群                   |
+| `/render/check-report`    | `CheckReportData`    | 科技检测报告               | 两场景               |
+| `/render/uptime-chart`    | `UptimeChartData`    | 延迟曲线                   | 两场景               |
+| `/render/cover-crop`      | `CoverCropData`      | 猜歌封面裁剪提示           | 群                   |
 
 数据结构沿用 `Common` DTO 字段：玩家卡（name/dxRating/icon/plate/frame 及 URL）、成绩（achievements/rank/comboFlag/syncFlag/dxScore/dxRating）、B50（everRecords/currentRecords/user/player2）。字段级定义由各端点 schema 落定。
 

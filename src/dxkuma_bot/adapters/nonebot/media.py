@@ -12,14 +12,13 @@ import logging
 from collections import OrderedDict
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Literal, cast
+from typing import cast
 
 from nonebot.adapters.qq import Bot
+from nonebot.adapters.qq.models.qq import MediaImageContentType
 from nonebot.matcher import current_bot
 
 from dxkuma_bot.config import settings
-
-MediaImageContentType = Literal["image/png", "image/jpeg", "image/gif", "image/webp"]
 
 MAX_MEDIA_BYTES = 10 * 1000 * 1000
 CACHE_LIMIT = 64

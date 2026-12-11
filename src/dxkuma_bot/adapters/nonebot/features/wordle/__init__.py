@@ -76,9 +76,7 @@ async def _page(ctx, params) -> None:  # type: ignore[no-untyped-def]
 
 
 def _optional_index() -> tuple[Param, ...]:
-    return (
-        Param("index", r"[1-5]", required=False, error=INDEX_ERROR),
-    )
+    return (Param("index", r"[1-5]", required=False, error=INDEX_ERROR),)
 
 
 @commands.command(
@@ -238,23 +236,17 @@ async def open_char(ctx: Ctx, raw: str) -> None:
         game.locks.setdefault(group_id, asyncio.Lock()),
         session_scope() as session,
     ):
-        status, data = await repo.open_char(
-            session, group_id, raw, ctx.user_id
-        )
+        status, data = await repo.open_char(session, group_id, raw, ctx.user_id)
         if status is repo.OpenCharStatus.NOT_GAMING:
             return
         if status is repo.OpenCharStatus.EXIST:
             await game.send_sticker(ctx, "这个字已经开过了mai~换一个吧~")
             return
         if status is repo.OpenCharStatus.GROUP_LIMIT:
-            await game.send_sticker(
-                ctx, "大家已经开了很多个字了，试着猜猜是什么歌吧~"
-            )
+            await game.send_sticker(ctx, "大家已经开了很多个字了，试着猜猜是什么歌吧~")
             return
         if status is repo.OpenCharStatus.USER_LIMIT:
-            await game.send_sticker(
-                ctx, "你已经开了很多个字了，试着猜猜是什么歌吧~"
-            )
+            await game.send_sticker(ctx, "你已经开了很多个字了，试着猜猜是什么歌吧~")
             return
         if data is None:
             return
@@ -295,15 +287,11 @@ async def _pick_target(
             if not item["is_correct"] and item[field] < limit
         ]
         if not candidates:
-            await game.send_sticker(
-                ctx, "已经提示了很多次了，试着猜猜是什么歌吧~"
-            )
+            await game.send_sticker(ctx, "已经提示了很多次了，试着猜猜是什么歌吧~")
             return None
         target = candidates[int(np.random.default_rng().integers(len(candidates)))]
     if target["is_correct"]:
-        await game.send_sticker(
-            ctx, f"第{target['index']}首歌已经猜对了mai~"
-        )
+        await game.send_sticker(ctx, f"第{target['index']}首歌已经猜对了mai~")
         return None
     if target[field] >= limit:
         await game.send_sticker(
@@ -311,12 +299,8 @@ async def _pick_target(
             f"第{target['index']}首歌已经提示了很多次了，试着猜猜是什么歌吧~",
         )
         return None
-    await repo.add_participant(
-        session, group_id, target["index"], ctx.user_id
-    )
-    await repo.increment_counter(
-        session, group_id, target["index"], field
-    )
+    await repo.add_participant(session, group_id, target["index"], ctx.user_id)
+    await repo.increment_counter(session, group_id, target["index"], field)
     return target
 
 
@@ -332,9 +316,7 @@ async def tip(ctx: Ctx, index: int | None) -> None:
             song_list = await songs.fetch_song_list()
             if index is not None:
                 if index >= len(data["game_contents"]):
-                    await game.send_sticker(
-                        ctx, "没有这首歌哦，编号是 1-5 呢~"
-                    )
+                    await game.send_sticker(ctx, "没有这首歌哦，编号是 1-5 呢~")
                     return
                 target = data["game_contents"][index]
             else:
@@ -353,35 +335,27 @@ async def tip(ctx: Ctx, index: int | None) -> None:
                 target = candidates[int(rng.integers(len(candidates)))]
 
             if target["is_correct"]:
-                await game.send_sticker(
-                    ctx, f"第{target['index']}首歌已经猜对了mai~"
-                )
+                await game.send_sticker(ctx, f"第{target['index']}首歌已经猜对了mai~")
                 return
             keys = [key for key in songs.TIP_KEYS if key not in target["tips"]]
             if not keys:
                 await game.send_sticker(
                     ctx,
-                    f"第{target['index']}首歌已经提示了很多次了，"
-                    "试着猜猜是什么歌吧~",
+                    f"第{target['index']}首歌已经提示了很多次了，试着猜猜是什么歌吧~",
                 )
                 return
             matches = [
-                song
-                for song in song_list["songs"]
-                if song["id"] == target["song_id"]
+                song for song in song_list["songs"] if song["id"] == target["song_id"]
             ]
             if len(matches) != 1:
                 await game.send_sticker(
                     ctx,
-                    f"第{target['index']}首歌已经提示了很多次了，"
-                    "试着猜猜是什么歌吧~",
+                    f"第{target['index']}首歌已经提示了很多次了，试着猜猜是什么歌吧~",
                 )
                 return
             song = matches[0]
             key = keys[int(np.random.default_rng().integers(len(keys)))]
-            await repo.add_participant(
-                session, group_id, target["index"], ctx.user_id
-            )
+            await repo.add_participant(session, group_id, target["index"], ctx.user_id)
             await repo.add_tip(session, group_id, target["index"], key)
             length = None
             if key == "时长":
@@ -400,9 +374,7 @@ async def cover(ctx: Ctx, index: int | None) -> None:
         return
     async with game.locks.setdefault(group_id, asyncio.Lock()):  # noqa: SIM117
         async with session_scope() as session:
-            target = await _pick_target(
-                ctx, session, group_id, index, "pic_times", 2
-            )
+            target = await _pick_target(ctx, session, group_id, index, "pic_times", 2)
     if target is None:
         return
     try:
@@ -411,9 +383,7 @@ async def cover(ctx: Ctx, index: int | None) -> None:
         await game.send_sticker(ctx, "封面跑丢了，稍后再试试吧~")
         return
     rng = np.random.default_rng()
-    cropped, geometry = await asyncio.to_thread(
-        songs.cover_crop, raw_cover, rng
-    )
+    cropped, geometry = await asyncio.to_thread(songs.cover_crop, raw_cover, rng)
     data = {
         "index": target["index"],
         "jacketUrl": songs.jacket_url(target["song_id"]),
@@ -425,9 +395,7 @@ async def cover(ctx: Ctx, index: int | None) -> None:
         },
     }
     try:
-        rendered = await render_client.render(
-            "cover-crop", data, scene=ctx.scene
-        )
+        rendered = await render_client.render("cover-crop", data, scene=ctx.scene)
         image = await inline_image(rendered.content, "封面提示")
     except Exception:
         try:
@@ -435,9 +403,7 @@ async def cover(ctx: Ctx, index: int | None) -> None:
         except Exception:
             await ctx.send.send_image(cropped)
             return
-    await ctx.send.send(
-        markdown=f"第{target['index']}首歌的部分封面是——\r\n{image}"
-    )
+    await ctx.send.send(markdown=f"第{target['index']}首歌的部分封面是——\r\n{image}")
 
 
 async def music(ctx: Ctx, index: int | None) -> None:
@@ -446,9 +412,7 @@ async def music(ctx: Ctx, index: int | None) -> None:
         return
     async with game.locks.setdefault(group_id, asyncio.Lock()):  # noqa: SIM117
         async with session_scope() as session:
-            target = await _pick_target(
-                ctx, session, group_id, index, "aud_times", 1
-            )
+            target = await _pick_target(ctx, session, group_id, index, "aud_times", 1)
     if target is None:
         return
     try:
@@ -456,20 +420,14 @@ async def music(ctx: Ctx, index: int | None) -> None:
         clip_duration = min(1000, len(audio))
         max_start = max(0, len(audio) - clip_duration)
         rng = np.random.default_rng()
-        position = (
-            int(rng.integers(0, max_start, endpoint=True))
-            if max_start
-            else 0
-        )
+        position = int(rng.integers(0, max_start, endpoint=True)) if max_start else 0
         clip = audio[position : position + clip_duration]
         payload = await asyncio.to_thread(songs.render_audio_clip, clip)
     except Exception:
         await game.send_sticker(ctx, "音频跑丢了，稍后再试试吧~")
         return
     minutes, seconds = divmod(position // 1000, 60)
-    await ctx.send.text(
-        f"第{target['index']}首歌的{minutes}:{seconds:02d}是——"
-    )
+    await ctx.send.text(f"第{target['index']}首歌的{minutes}:{seconds:02d}是——")
     await game.send_audio(payload)
 
 
@@ -502,9 +460,7 @@ async def _on_guess(bot: Bot, event: Event, session: Uninfo) -> None:
             await game.announce_correct(
                 ctx, db, group_id, ctx.user_id, data, now, guesses
             )
-            await behavior.log_behavior(
-                db, ctx.user_id, "wordle", "guessing", text
-            )
+            await behavior.log_behavior(db, ctx.user_id, "wordle", "guessing", text)
             fresh = await repo.build_data(db, group_id)
     await game.send_board(ctx, fresh)
     if game.is_game_over(fresh):

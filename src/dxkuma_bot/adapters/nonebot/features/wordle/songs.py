@@ -70,14 +70,10 @@ async def fuzzy_aliases(session: AsyncSession, name: str) -> list[int]:
 
 
 def version_name(version: int, song_list: dict) -> str:
-    versions = sorted(
-        song_list.get("versions", []), key=lambda item: item["version"]
-    )
+    versions = sorted(song_list.get("versions", []), key=lambda item: item["version"])
     for index, item in enumerate(versions):
         upper = (
-            versions[index + 1]["version"]
-            if index + 1 < len(versions)
-            else sys.maxsize
+            versions[index + 1]["version"] if index + 1 < len(versions) else sys.maxsize
         )
         if item["version"] <= version < upper:
             return item["title"]
@@ -103,9 +99,7 @@ TIP_KEYS = (
 )
 
 
-def tip_value(
-    key: str, song: dict, song_list: dict, length: int | None
-) -> Any:
+def tip_value(key: str, song: dict, song_list: dict, length: int | None) -> Any:
     def hardest() -> dict:
         charts = [
             chart
@@ -157,14 +151,10 @@ async def fetch_jacket(song_id: int) -> bytes:
         f"https://maimai.diving-fish.com/covers/{res_id:05d}.png",
         jacket_url(song_id),
     )
-    async with AsyncClient(
-        http2=True, follow_redirects=True, timeout=8.0
-    ) as client:
+    async with AsyncClient(http2=True, follow_redirects=True, timeout=8.0) as client:
         for url in urls:
             try:
-                response = await client.get(
-                    url, headers={"User-Agent": USER_AGENT}
-                )
+                response = await client.get(url, headers={"User-Agent": USER_AGENT})
                 response.raise_for_status()
             except Exception:
                 continue
@@ -174,15 +164,11 @@ async def fetch_jacket(song_id: int) -> bytes:
 
 async def fetch_music(song_id: int) -> AudioSegment:
     url = f"https://assets2.lxns.net/maimai/music/{song_id % 10000}.mp3"
-    async with AsyncClient(
-        http2=True, follow_redirects=True, timeout=15.0
-    ) as client:
+    async with AsyncClient(http2=True, follow_redirects=True, timeout=15.0) as client:
         response = await client.get(url, headers={"User-Agent": USER_AGENT})
         response.raise_for_status()
         content = response.content
-    return await asyncio.to_thread(
-        AudioSegment.from_file, io.BytesIO(content), "mp3"
-    )
+    return await asyncio.to_thread(AudioSegment.from_file, io.BytesIO(content), "mp3")
 
 
 def audio_length(audio: AudioSegment) -> int:
@@ -194,9 +180,7 @@ def render_audio_clip(audio: AudioSegment) -> bytes:
     return stream.read()
 
 
-def cover_crop(
-    cover: bytes, rng: np.random.Generator
-) -> tuple[bytes, dict[str, int]]:
+def cover_crop(cover: bytes, rng: np.random.Generator) -> tuple[bytes, dict[str, int]]:
     scale_base = math.sqrt(rng.integers(16, 26))
     image = Image.open(io.BytesIO(cover)).convert("RGBA")
     try:

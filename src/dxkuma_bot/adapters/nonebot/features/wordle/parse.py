@@ -29,26 +29,18 @@ def parse_tip_index(raw: str | None) -> int | None:
     return int(text) - 1
 
 
-def is_char_opened(
-    char: str, opened: Iterable[str], readings: Readings
-) -> bool:
+def is_char_opened(char: str, opened: Iterable[str], readings: Readings) -> bool:
     if char == " " or not char.isprintable():
         return True
     opened_set = set(opened)
     if char.casefold() in opened_set:
         return True
-    return any(
-        value.casefold() in opened_set for value in readings(char)
-    )
+    return any(value.casefold() in opened_set for value in readings(char))
 
 
-def title_all_opened(
-    title: str, opened: Iterable[str], readings: Readings
-) -> bool:
+def title_all_opened(title: str, opened: Iterable[str], readings: Readings) -> bool:
     opened_set = set(opened)
-    return all(
-        is_char_opened(char, opened_set, readings) for char in title
-    )
+    return all(is_char_opened(char, opened_set, readings) for char in title)
 
 
 def mask_title(title: str, opened: Iterable[str], readings: Readings) -> str:
@@ -61,11 +53,7 @@ def mask_title(title: str, opened: Iterable[str], readings: Readings) -> str:
         name = unicodedata.name(char, "").casefold()
         if ("latin" in name and "letter" in name) or "digit" in name:
             result.append("□")
-        elif (
-            "cjk" in name
-            or "hiragana letter" in name
-            or "katakana letter" in name
-        ):
+        elif "cjk" in name or "hiragana letter" in name or "katakana letter" in name:
             result.append("◎")
         else:
             result.append("◇")

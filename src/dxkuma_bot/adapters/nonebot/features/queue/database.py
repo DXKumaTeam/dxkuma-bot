@@ -51,9 +51,7 @@ async def _reset_if_stale(
 
 
 async def get_arcade_id(session: AsyncSession, name: str) -> str | None:
-    return await session.scalar(
-        select(Arcade.arcade_id).where(Arcade.name == name)
-    )
+    return await session.scalar(select(Arcade.arcade_id).where(Arcade.name == name))
 
 
 async def create(session: AsyncSession, name: str) -> str | None:
@@ -76,9 +74,7 @@ async def create(session: AsyncSession, name: str) -> str | None:
     return arcade_id
 
 
-async def bind(
-    session: AsyncSession, group_id: int, arcade_id: str
-) -> bool:
+async def bind(session: AsyncSession, group_id: int, arcade_id: str) -> bool:
     exists = await session.scalar(
         select(ArcadeBinding.id).where(
             ArcadeBinding.arcade_id == arcade_id,
@@ -89,18 +85,14 @@ async def bind(
         return False
     try:
         async with session.begin_nested():
-            session.add(
-                ArcadeBinding(arcade_id=arcade_id, group_id=group_id)
-            )
+            session.add(ArcadeBinding(arcade_id=arcade_id, group_id=group_id))
             await session.flush()
     except IntegrityError:
         return False
     return True
 
 
-async def unbind(
-    session: AsyncSession, group_id: int, arcade_id: str
-) -> bool:
+async def unbind(session: AsyncSession, group_id: int, arcade_id: str) -> bool:
     binding = await session.scalar(
         select(ArcadeBinding).where(
             ArcadeBinding.arcade_id == arcade_id,
@@ -135,16 +127,12 @@ async def unbind(
 
 async def bound_ids(session: AsyncSession, group_id: int) -> list[str]:
     rows = await session.scalars(
-        select(ArcadeBinding.arcade_id).where(
-            ArcadeBinding.group_id == group_id
-        )
+        select(ArcadeBinding.arcade_id).where(ArcadeBinding.group_id == group_id)
     )
     return list(rows)
 
 
-async def search_bound(
-    session: AsyncSession, group_id: int, word: str
-) -> list[str]:
+async def search_bound(session: AsyncSession, group_id: int, word: str) -> list[str]:
     ids = await bound_ids(session, group_id)
     if not ids:
         return []
@@ -184,9 +172,7 @@ async def fuzzy_search(session: AsyncSession, word: str) -> list[str]:
     return list(name_ids)
 
 
-async def add_alias(
-    session: AsyncSession, arcade_id: str, alias: str
-) -> bool:
+async def add_alias(session: AsyncSession, arcade_id: str, alias: str) -> bool:
     exists = await session.scalar(
         select(ArcadeAlias.id).where(
             ArcadeAlias.arcade_id == arcade_id,
@@ -204,9 +190,7 @@ async def add_alias(
     return True
 
 
-async def remove_alias(
-    session: AsyncSession, arcade_id: str, alias: str
-) -> bool:
+async def remove_alias(session: AsyncSession, arcade_id: str, alias: str) -> bool:
     row = await session.scalar(
         select(ArcadeAlias).where(
             ArcadeAlias.arcade_id == arcade_id,
@@ -248,9 +232,7 @@ async def _display_identities(
     return result
 
 
-async def get_arcades(
-    session: AsyncSession, arcade_ids: list[str]
-) -> list[dict]:
+async def get_arcades(session: AsyncSession, arcade_ids: list[str]) -> list[dict]:
     if not arcade_ids:
         return []
     records = {
@@ -265,9 +247,7 @@ async def get_arcades(
     last_actions = {
         row.arcade_id: row
         for row in await session.scalars(
-            select(ArcadeLastAction).where(
-                ArcadeLastAction.arcade_id.in_(records)
-            )
+            select(ArcadeLastAction).where(ArcadeLastAction.arcade_id.in_(records))
         )
     }
     for arcade_id, arcade in records.items():
@@ -375,7 +355,5 @@ async def do_action(
             return await _arcade_data(session, arcade)
 
     arcade.action_times += 1
-    await _upsert_last_action(
-        session, arcade_id, at, before, group_id, operator_id
-    )
+    await _upsert_last_action(session, arcade_id, at, before, group_id, operator_id)
     return await _arcade_data(session, arcade)

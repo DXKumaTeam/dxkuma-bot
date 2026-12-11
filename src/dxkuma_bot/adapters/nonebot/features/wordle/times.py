@@ -19,9 +19,7 @@ def _now() -> datetime:
 
 
 class WordleTimes:
-    async def add(
-        self, session: AsyncSession, owner_id: int, when: int
-    ) -> None:
+    async def add(self, session: AsyncSession, owner_id: int, when: int) -> None:
         session.add(
             WordleTime(
                 owner_id=owner_id,
@@ -30,9 +28,7 @@ class WordleTimes:
         )
         await session.flush()
 
-    async def check_available(
-        self, session: AsyncSession, owner_id: int
-    ) -> bool:
+    async def check_available(self, session: AsyncSession, owner_id: int) -> bool:
         since = _now() - WINDOW
         count = await session.scalar(
             select(func.count(WordleTime.id)).where(
