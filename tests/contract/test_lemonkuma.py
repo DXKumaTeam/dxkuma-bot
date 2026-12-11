@@ -81,6 +81,29 @@ async def test_record_always_sends_song_type(lemon: LemonkumaMock) -> None:
 
 
 @pytest.mark.asyncio
+async def test_import_lxns_uses_bearer_ticket(lemon: LemonkumaMock) -> None:
+    from dxkuma_bot.adapters.http.lemonkuma import LemonClient
+
+    async with httpx.AsyncClient(base_url=lemon.url) as http:
+        payload = await LemonClient(http).import_lxns("ref:abc", "123", "good")
+    assert payload["imported"] is True
+    assert "/links/lxns/import" in lemon.calls
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("token", "code"), [("bad", "INVALID_ARGUMENT"), ("unbound", "NOT_FOUND")]
+)
+async def test_import_lxns_errors(lemon: LemonkumaMock, token: str, code: str) -> None:
+    from dxkuma_bot.adapters.http.lemonkuma import LemonClient, LemonError
+
+    async with httpx.AsyncClient(base_url=lemon.url) as http:
+        with pytest.raises(LemonError) as excinfo:
+            await LemonClient(http).import_lxns("ref:abc", "123", token)
+    assert excinfo.value.code == code
+
+
+@pytest.mark.asyncio
 async def test_retries_once_on_5xx(lemon: LemonkumaMock) -> None:
     from dxkuma_bot.adapters.http.lemonkuma import LemonClient
 

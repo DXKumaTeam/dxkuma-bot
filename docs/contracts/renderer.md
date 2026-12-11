@@ -68,7 +68,7 @@
 
 ## 契约测试
 
-- 渲染器仓 `fixtures/`（含 400 反例）与本仓 `tests/contract/renderer/` 对齐；CI 拉取渲染器固定 ref 的 fixtures。
+- 渲染器仓 `fixtures/`（含 400 反例）由 `tests/contract/test_schema_fixtures.py` 逐字段校验；CI 拉取渲染器固定 ref 的 fixtures。新增端点先用 `renderer-schemas.yaml` + `test_renderer_payloads.py` 兜住。
 - mock 注入 500、超时、各 4xx，验证重试与降级文案。
 - 生成客户端：渲染器仓 `clients/python`（openapi-python-client）；bot 包装层注入 `X-Render-Key` 与 `X-Request-Id`，工厂默认鉴权方式需改写。
 

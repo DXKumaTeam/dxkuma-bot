@@ -127,6 +127,24 @@ class LemonkumaMock:
                 length = int(self.headers.get("Content-Length", 0))
                 body = json.loads(self.rfile.read(length) or b"{}")
                 mock.calls.append(self.path)
+                if self.path == "/links/lxns/import":
+                    auth = self.headers.get("Authorization", "").removeprefix("Bearer ")
+                    if auth not in mock.tickets:
+                        return self._json(401, {"code": "UNAUTHENTICATED"})
+                    token = body.get("personal_token")
+                    if token == "bad":
+                        return self._json(400, {"code": "INVALID_ARGUMENT"})
+                    if token == "unbound":
+                        return self._json(404, {"code": "NOT_FOUND"})
+                    return self._json(
+                        200,
+                        {
+                            "imported": True,
+                            "reason": None,
+                            "subject": "ref:x",
+                            "state": "Active",
+                        },
+                    )
                 if self.path == "/oauth/device_authorization":
                     code = f"code-{len(mock.pending) + 1}"
                     ref = body["subject_ref"]

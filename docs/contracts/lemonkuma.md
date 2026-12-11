@@ -5,7 +5,7 @@ Lemonkuma 是同级 Prober（非上游包装）。bot 以 OAuth 机密客户端�
 ## 客户端登记
 
 - 环境变量 `LEMONKUMA_BASE_URL`、`LEMONKUMA_CLIENT_ID`、`LEMONKUMA_CLIENT_SECRET`。
-- 权限：`profile.read`、`records.read`；同步另行申请 `sync.trigger`。
+- 权限：`profile.read`、`records.read`、`records.write`（仅用于存量密钥导入）；同步另行申请 `sync.trigger`。
 
 ## 绑定（device_code + on-behalf-of）
 
@@ -16,7 +16,7 @@ Lemonkuma 是同级 Prober（非上游包装）。bot 以 OAuth 机密客户端�
 5. 日常取票：`POST /oauth/token` `grant_type=urn:ietf:params:oauth:grant-type:on-behalf-of`，票缓存在过期前。`consent_required` / `scope not granted` → 视为未绑，转重新绑定。
 6. 解绑：撤销授权并清 subject。
 
-存量 LXNS 个人令牌：`POST /links/lxns/import` `{external_id, personal_token}`（Lemonkuma #17）；无效密钥 400，同步 401 转 NeedsReexchange，不覆盖已有 OAuth 链接。
+存量 LXNS 个人令牌：`POST /links/lxns/import` `{external_id, personal_token}`（Lemonkuma #17；Bearer 应用票，需 `records.write`）。bot 的「绑定落雪」命令要求用户先完成 OAuth 绑定，以内部用户 ID 作 `external_id`；无效密钥 400 → 提示重发，404 → 要求重新绑定，同步 401 转 NeedsReexchange，不覆盖已有 OAuth 链接（`imported:false` 按 reason 回显）。
 
 ## 数据端点
 

@@ -4,6 +4,11 @@ import contextlib
 
 from dxkuma_bot.adapters.db import repo
 from dxkuma_bot.adapters.db.repo import session_scope
+from dxkuma_bot.adapters.http.lemonkuma import (
+    ConsentRequired,
+    LemonError,
+    lemon_client,
+)
 from dxkuma_bot.adapters.http.renderer import render_client
 from dxkuma_bot.adapters.nonebot.send import (
     enter_button,
@@ -293,9 +298,34 @@ async def _source(ctx, params) -> None:  # type: ignore[no-untyped-def]
 )
 async def _token(ctx, params) -> None:  # type: ignore[no-untyped-def]
     async with session_scope() as db:
+        binding = await repo.get_binding(db, ctx.user_id)
+        status = binding.status
+        ref = binding.subject_ref
+    if status != "bound" or not ref:
+        await ctx.send.text("要先用「绑定」完成 Lemonkuma 绑定，再发落雪令牌mai~")
+        return
+    token = params["token"].strip()
+    try:
+        result = await lemon_client.import_lxns(ref, str(ctx.user_id), token)
+    except ConsentRequired:
+        await ctx.send.text("绑定授权过期了呢，重新绑定后再试吧~")
+        return
+    except LemonError as exc:
+        if exc.code == "INVALID_ARGUMENT":
+            await ctx.send.text("这个落雪令牌无效，检查一下再发吧mai~")
+        elif exc.code == "NOT_FOUND":
+            await ctx.send.text("Lemonkuma 没找到这个绑定，先重新绑定一次吧~")
+        else:
+            await ctx.send.text("导入失败了，稍后再试试吧~")
+        return
+    async with session_scope() as db:
         config = await repo.get_config(db, ctx.user_id)
-        config.lx_personal_token = params["token"]
-    await ctx.send.text("迪拉熊帮你绑定好啦~")
+        config.lx_personal_token = token
+    if result.get("imported"):
+        await ctx.send.text("落雪令牌导入好啦，数据已经接上了mai~")
+    else:
+        reason = result.get("reason") or "已有授权链接"
+        await ctx.send.text(f"落雪令牌没有覆盖现有链接（{reason}）~")
 
 
 def _page(page_id: str, parent: str, scene: Scene) -> MenuPage:

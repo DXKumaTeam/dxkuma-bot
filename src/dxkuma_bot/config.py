@@ -28,7 +28,7 @@ class Settings(BaseSettings):
     lemonkuma_base_url: str = "http://127.0.0.1:5015"
     lemonkuma_client_id: str = ""
     lemonkuma_client_secret: str = ""
-    lemonkuma_scopes: str = "profile.read records.read"
+    lemonkuma_scopes: str = "profile.read records.read records.write"
 
     fernet_key: str = ""
     hash_salt: str = "dxkuma"

@@ -183,6 +183,30 @@ class LemonClient:
             path += f"?song_type={song_type}"
         return await self.get(path, subject_ref)
 
+    async def import_lxns(
+        self, subject_ref: str, external_id: str, personal_token: str
+    ) -> dict:
+        ticket = await self.ticket(subject_ref)
+        try:
+            response = await self._client.post(
+                "/links/lxns/import",
+                headers={"Authorization": f"Bearer {ticket}"},
+                json={"external_id": external_id, "personal_token": personal_token},
+            )
+        except httpx.TimeoutException as exc:
+            raise LemonError("TIMEOUT") from exc
+        if response.status_code == 400:
+            raise LemonError("INVALID_ARGUMENT", 400)
+        if response.status_code == 401:
+            raise ConsentRequired()
+        if response.status_code == 403:
+            raise LemonError("FORBIDDEN", 403)
+        if response.status_code == 404:
+            raise LemonError("NOT_FOUND", 404)
+        if response.status_code >= 400:
+            raise LemonError("UPSTREAM_ERROR", response.status_code)
+        return response.json()
+
     async def revoke(self, subject_ref: str) -> None:
         await self._client.post(
             "/oauth/revoke",
