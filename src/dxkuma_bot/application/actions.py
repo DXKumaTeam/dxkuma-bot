@@ -14,7 +14,7 @@ admin_actions: set[tuple[str, str]] = set()
 
 def action(menu: str, name: str, *, admin: bool = False):
     def wrap(func: ActionHandler) -> ActionHandler:
-        handlers[(menu, name)] = func
+        handlers[menu, name] = func
         if admin:
             admin_actions.add((menu, name))
         return func
