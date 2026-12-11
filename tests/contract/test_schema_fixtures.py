@@ -180,10 +180,6 @@ def test_gallery_caption() -> None:
     )
 
 
-@pytest.mark.xfail(
-    strict=False,
-    reason="openapi thumbnailUrl maxLength 仍为 2048，待放宽以容纳 data URI",
-)
 def test_gallery_caption_accepts_data_uri() -> None:
     thumb = "data:image/jpeg;base64," + "A" * 60_000
     _validator("GalleryCaptionData").validate(
