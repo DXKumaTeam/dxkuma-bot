@@ -723,7 +723,7 @@ async def _rr50(ctx: Any, params: dict[str, str]) -> None:
     ever, current = await _riron_records()
     total = sum(item["dx_rating"] for item in ever + current)
     await _render(
-        ctx, _riron_user(total), None, ["riren"], rating or "", ever, current, False
+        ctx, _riron_user(total), None, ["riron"], rating or "", ever, current, False
     )
 
 

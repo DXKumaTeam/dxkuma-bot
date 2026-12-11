@@ -84,7 +84,7 @@
 ### bests
 
 - [x] 全部 tag 变体（b50/ani/fit/xx/ra/ap/fc/cf/co/fd/sd/all/rr/ll/sun/suo 等）命令与参数语义不变；rr/ll 是“理论（理論/riron、lǐlùn）”的缩写，页面显示为“理论值50”
-- [ ] 渲染端把 bests tag `riren` 改为 `riron` 后，bot 侧同步发送新 tag（已通知 limekuma 会话）
+- [x] bests tag 统一为 `riron`（渲染端 3770a5a 兼容旧 `riren`，bot 已停发旧 tag）
 - [x] tag 按钮页；星星/rating 数值文本参数
 - [x] 目标解析（排除自己 @、代查开关）、未绑定提示、masking 错误文案
 - [x] 呈现：bests 模板；coop/steal 第二玩家按 subject 获取
