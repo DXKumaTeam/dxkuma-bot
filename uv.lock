@@ -863,7 +863,7 @@ requires-dist = [
     { name = "bilibili-api-python", specifier = ">=17.4.2" },
     { name = "cryptography", specifier = ">=51.0.1" },
     { name = "httpx2", extras = ["http2"], specifier = ">=2.18.1" },
-    { name = "nonebot-adapter-qq", git = "https://github.com/DXkumaTeam/adapter-qq?rev=e487dec6b018416fb9c22d77c2872ca2df4c3c28" },
+    { name = "nonebot-adapter-qq", git = "https://github.com/DXkumaTeam/adapter-qq?rev=e271e46862efd7b6c7ec8899d66f72a3bf7fb02e" },
     { name = "nonebot-plugin-alconna", specifier = ">=0.62.1" },
     { name = "nonebot-plugin-apscheduler", specifier = ">=0.5.0" },
     { name = "nonebot-plugin-orm", extras = ["postgresql"], specifier = ">=0.8.4" },
@@ -1757,7 +1757,7 @@ wheels = [
 [[package]]
 name = "nonebot-adapter-qq"
 version = "1.7.4"
-source = { git = "https://github.com/DXkumaTeam/adapter-qq?rev=e487dec6b018416fb9c22d77c2872ca2df4c3c28#e487dec6b018416fb9c22d77c2872ca2df4c3c28" }
+source = { git = "https://github.com/DXkumaTeam/adapter-qq?rev=e271e46862efd7b6c7ec8899d66f72a3bf7fb02e#e271e46862efd7b6c7ec8899d66f72a3bf7fb02e" }
 dependencies = [
     { name = "cryptography" },
     { name = "nonebot2" },

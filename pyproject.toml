@@ -31,7 +31,7 @@ dependencies = [
 ]
 
 [tool.uv.sources]
-nonebot-adapter-qq = { git = "https://github.com/DXkumaTeam/adapter-qq", rev = "e487dec6b018416fb9c22d77c2872ca2df4c3c28" }
+nonebot-adapter-qq = { git = "https://github.com/DXkumaTeam/adapter-qq", rev = "e271e46862efd7b6c7ec8899d66f72a3bf7fb02e" }
 nonebot2 = { git = "https://github.com/nonebot/nonebot2", rev = "aa01ef36e5d53870b4fd7fc8cfe8d06e7f0203c2" }
 
 [[tool.uv.index]]
