@@ -25,15 +25,17 @@ Lemonkuma 是同级 Prober（非上游包装）。bot 以 OAuth 机密客户端�
 - `GET /players/{subject_ref}/bests`
 - `GET /players/{subject_ref}/records?page=`
 - `GET /players/{subject_ref}/records/all`（科技检测）
-- `GET /players/{subject_ref}/records/{song_id}`
+- `GET /players/{subject_ref}/records/{song_id}?song_type=standard|dx|utage`
+
+单曲端点缺省 `song_type` 时：该 id 只有一种谱面就直接返回；SD/DX 同号都有记录则 409 `AMBIGUOUS_SONG`，`details.options` 给出可取值。
 
 DTO 使用 Lemonkuma `Common` 模型（User/Record/Song/Chart/Notes，含 `mayMasked`）。掩码规则在服务端：被掩码时返回 `MASKED`；`allow_other` 仍取 bot 本地配置（与旧行为一致）。
 
-实现状态（2026-12-10）：上述玩家端点尚无 controller；bot 侧按 `Common` 假设实现，并在归一化层同时容忍扁平 LXNS/DF 记录，接口落地后以真实 DTO 校准。`/records/{song_id}` 缺 `song_type`：SD/DX 同号时客户端按移位/原始 id 依次重试，仍存在服务端歧义。
+实现状态（2026-12-11）：上述玩家端点均已落地；单曲端点请始终带 `song_type`，消歧错误为 409 `AMBIGUOUS_SONG`。bot 侧归一化层可继续容忍扁平 LXNS/DF 记录。
 
 ## 错误
 
-统一 `{code, message, request_id, details?}`：`MASKED`、`NOT_FOUND`、`UNAUTHENTICATED`、`CONSENT_REQUIRED`、`UPSTREAM_ERROR`、`RATE_LIMITED`。401 先刷新票据重试一次；429 不重试。
+统一 `{code, message, request_id, details?}`：`MASKED`、`NOT_FOUND`、`UNAUTHENTICATED`、`FORBIDDEN`、`CONSENT_REQUIRED`、`UPSTREAM_ERROR`、`RATE_LIMITED`、`INVALID_ARGUMENT`、`AMBIGUOUS_SONG`。401 先刷新票据重试一次；429 不重试。
 
 ## 超时与降级
 
