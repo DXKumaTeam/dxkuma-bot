@@ -9,3 +9,4 @@ resources/gallery
 *.log
 .env
 bootstrap_token.txt
+*.db
