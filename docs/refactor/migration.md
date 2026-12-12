@@ -56,7 +56,7 @@
 
    两次输出逐表一致（重点：`copied`、`hash.unmatched`、`arcade_* skipped`、`groups.onebot_only`）。
 3. 第三次正式跑：同命令去掉 `--dry-run`、保留 `--reset`（staging 每轮重来）。
-4. 核对：`copied` 与 `source` 差值只出现在预期跳过项；`deduped:gallery_poll` 与 `groups.onebot_only` 每行有解释；`token.decrypt_failed=0`；`hash.unmatched` 为 0 或全部有解释。
+4. 核对：`copied` 与 `source` 差值只出现在预期跳过项；`deduped:gallery_poll` 与 `groups.onebot_only` 每行有解释；`token.decrypt_failed=0`；`hash.unmatched` 为 0 或全部落在 2026-08 旧盐轮换前。
 5. 起新 bot，跑绑定/成绩/图库点赞/机厅/猜歌读路径与 `smoke.md` 相关项；确认旧点赞去重、机厅群绑定、词锁仍有效。
 6. 全量通过记一轮；产出一份 `docs/refactor/rehearsal-<date>.md` 记录计数与结论。
 
@@ -69,6 +69,9 @@
 ## 已知边界
 
 - 旧库存在、但新库无对应身份的进行中猜歌：`wordle_games` 只迁 group_identities 里存在的群。
+- `hash_salt` 历史轮换过（生产 2026-08 前）：旧盐不可得的旧哈希反查不到，原样保留 `user_hash`（计数 `hash.unmatched`）。这些用户的历史点赞/日志不与新 `user:<id>` 哈希合并，但去重键仍有效。
+- `arcade_bindings` 的群哈希若指向已删除的 OneBot 群号，匹配不到任何现存群身份，计数跳过（staging 快照 135/137）。这类绑定对新 bot 本已不可用。
+- 生产快照可能没有 `openid_binding` 表：缺表按 0 行处理，不报错。
 - `gallery_poll` 同一用户经两个适配器对同一图投过票的，迁移后合并为一行（保留最早），点赞用户集合不变。
 - `arcade_last_actions` 的旧外部标识若已被旧 bot 删除，整行跳过，不影响机厅计数本身。
 - 48 小时观察期内回滚时，新库窗口数据需人工按旧 schema 导出；脚本不提供反向迁移。

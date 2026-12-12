@@ -284,17 +284,30 @@ class Migration:
         return f"ref:{digest}"
 
     async def build_hash_maps(self) -> None:
+        for r in await self.rows("users"):
+            self.hash_to_user.setdefault(self.old_hash(f"user:{r['id']}"), r["id"])
         for r in await self.rows("identities"):
-            self.hash_to_user.setdefault(self.old_hash(r["external_id"]), r["user_id"])
+            for key in (
+                r["external_id"],
+                f"{r['platform']}:{r['external_id']}",
+                f"{r['platform'].lower()}:{r['external_id']}",
+            ):
+                self.hash_to_user.setdefault(self.old_hash(key), r["user_id"])
         for r in await self.rows("user_configs"):
             if r["legacy_qq_id"]:
-                self.hash_to_user.setdefault(
-                    self.old_hash(r["legacy_qq_id"]), r["user_id"]
-                )
+                for key in (
+                    r["legacy_qq_id"],
+                    f"QQClient:{r['legacy_qq_id']}",
+                    f"qq_client:{r['legacy_qq_id']}",
+                ):
+                    self.hash_to_user.setdefault(self.old_hash(key), r["user_id"])
         for r in await self.rows("group_identities"):
-            self.hash_to_group.setdefault(
-                self.old_hash(r["external_id"]), r["group_id"]
-            )
+            for key in (
+                r["external_id"],
+                f"{r['platform']}:{r['external_id']}",
+                f"{r['platform'].lower()}:{r['external_id']}",
+            ):
+                self.hash_to_group.setdefault(self.old_hash(key), r["group_id"])
 
     async def migrate_openid_bindings(self, user_ids: set[int]) -> None:
         """旧表只有 openid→QQ号；QQ号经 identities 解析为内部用户，找不到就建。"""
