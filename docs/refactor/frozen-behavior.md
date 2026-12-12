@@ -127,7 +127,7 @@
 
 ## 数据迁移
 
-- [ ] 用户域全表（users/identities/user_configs/bootstrap_tokens/pending_*/behavior_logs/star*/aliases/bvid_records/ranking_records）
+- [ ] 用户域全表（users/identities/user_configs/bootstrap_tokens/pending_*/behavior_logs/star*/aliases/bvid_records/ranking_records）——`scripts/migrate_legacy.py`
 - [ ] 群域仅迁有 `qqapi` GroupIdentity 的群（wordle/gallery/arcade 相关，group_hash 重算）
 - [ ] openid_binding 旧表并入 identities；legacy_qq_id 作 binding_label 来源
 - [ ] Fernet 密文用原密钥解密、新密钥重加密；hash_salt 保留

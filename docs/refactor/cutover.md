@@ -15,7 +15,7 @@
 
 1. 公告维护开始，确认旧 bot 进程与写入任务（定时别名拉取）停止。
 2. 旧库最终快照（`pg_dump`），记录大小与校验和。
-3. 先以 `--dry-run` 连续跑两次核对计数一致，再运行迁移脚本（正式模式，结尾自动回填序列），输出各表计数与跳过项。
+3. 先以 `--dry-run` 连续跑两次核对计数一致，再运行迁移脚本（正式模式，结尾自动回填序列），输出各表计数与跳过项。命令与判定见 `migration.md`。
 4. 核对：users/identities/user_configs/star/gallery/queue 行数与抽样；跳过项仅限 OneBot-only 群。
 5. 以生产 appid 启动新 bot；确认 renderer/lemonkuma 健康。
 6. 跑 `smoke.md` 全表。
