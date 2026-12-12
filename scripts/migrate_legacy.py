@@ -8,7 +8,9 @@
         --source postgresql://user:pass@host/olddb \
         --target postgresql://user:pass@host/newdb \
         --fernet-key "$OLD_FERNET_KEY" \
+        --new-fernet-key "$FERNET_KEY" \
         --hash-salt "$OLD_HASH_SALT" \
+        --client-id "$LEMONKUMA_CLIENT_ID" \
         --dry-run
 
 正式运行前目标表必须为空；``--reset`` 会先 TRUNCATE（仅 staging）。
@@ -101,6 +103,8 @@ class Migration:
     target: AsyncConnection
     fernet_key: str
     hash_salt: str
+    new_fernet_key: str = ""
+    client_id: str = ""
     stats: Counter = field(default_factory=Counter)
     errors: list[str] = field(default_factory=list)
     hash_to_user: dict[str, int] = field(default_factory=dict)
@@ -219,7 +223,15 @@ class Migration:
         await self.migrate_openid_bindings(user_ids)
         await self.migrate_configs(user_ids)
 
-        groups = [{"id": r["id"]} for r in await self.rows("groups")]
+        all_group_rows = await self.rows("groups")
+        group_identities = await self.rows("group_identities")
+        qq_group_ids = {
+            r["group_id"]
+            for r in group_identities
+            if self.platform(r["platform"]) == "qqapi"
+        }
+        groups = [{"id": r["id"]} for r in all_group_rows if r["id"] in qq_group_ids]
+        self.stats["groups.onebot_only"] += len(all_group_rows) - len(groups)
         await self.insert("groups", groups)
         group_ids = {r["id"] for r in groups}
         await self.insert(
@@ -230,7 +242,7 @@ class Migration:
                     "external_id": r["external_id"],
                     "group_id": r["group_id"],
                 }
-                for r in await self.rows("group_identities")
+                for r in group_identities
                 if r["group_id"] in group_ids
             ],
         )
@@ -264,6 +276,12 @@ class Migration:
     def platform(self, value: str) -> str:
         low = value.lower()
         return "qq_client" if ("client" in low or "onebot" in low) else "qqapi"
+
+    def subject_ref(self, user_id: int) -> str | None:
+        if not self.client_id:
+            return None
+        digest = hashlib.sha256(f"{self.client_id}:{user_id}".encode()).hexdigest()
+        return f"ref:{digest}"
 
     async def build_hash_maps(self) -> None:
         for r in await self.rows("identities"):
@@ -322,9 +340,14 @@ class Migration:
 
     async def migrate_configs(self, user_ids: set[int]) -> None:
         fernet = Fernet(self.fernet_key.encode()) if self.fernet_key else None
+        new_fernet = (
+            Fernet(self.new_fernet_key.encode()) if self.new_fernet_key else None
+        )
+        raw_configs = await self.rows("user_configs")
+        has_tokens = any(r["lx_personal_token"] for r in raw_configs)
         bindings: list[dict] = []
         configs: list[dict] = []
-        for r in await self.rows("user_configs"):
+        for r in raw_configs:
             if r["user_id"] not in user_ids:
                 self.stats["user_configs.orphan"] += 1
                 continue
@@ -334,18 +357,25 @@ class Migration:
                     token = fernet.decrypt(token.encode()).decode()
                 except InvalidToken:
                     self.stats["token.decrypt_failed"] += 1
+                    token = None
+            if token and new_fernet is not None:
+                token = new_fernet.encrypt(token.encode()).decode()
             configs.append({**dict(r), "lx_personal_token": token})
-            qq = r["legacy_qq_id"]
+        if has_tokens and fernet is None:
+            self.errors.append("源库有加密令牌，但未提供 --fernet-key")
+        if has_tokens and new_fernet is None:
+            self.errors.append("源库有加密令牌，但未提供 --new-fernet-key")
+        configs_by_user = {c["user_id"]: c for c in configs}
+        for user in user_ids:
+            qq = (configs_by_user.get(user) or {}).get("legacy_qq_id")
             bindings.append(
                 {
-                    "user_id": r["user_id"],
-                    "subject_ref": None,
+                    "user_id": user,
+                    "subject_ref": self.subject_ref(user),
                     "status": "unbound",
                     "binding_label": mask_qq(qq) if qq else None,
                 }
             )
-        if any(r["lx_personal_token"] for r in configs) and fernet is None:
-            self.errors.append("源库有加密令牌，但未提供 --fernet-key")
         await self.insert("user_configs", configs)
         await self.insert("user_bindings", bindings)
 
@@ -521,7 +551,14 @@ async def run(args: argparse.Namespace) -> int:
             await source.execute(
                 text("set transaction isolation level repeatable read")
             )
-            migration = Migration(source, target, args.fernet_key, args.hash_salt)
+            migration = Migration(
+                source,
+                target,
+                args.fernet_key,
+                args.hash_salt,
+                new_fernet_key=args.new_fernet_key,
+                client_id=args.client_id,
+            )
             transaction = await target.begin()
             try:
                 existing = [
@@ -575,7 +612,9 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--source", required=True)
     parser.add_argument("--target", required=True)
     parser.add_argument("--fernet-key", default="")
+    parser.add_argument("--new-fernet-key", default="")
     parser.add_argument("--hash-salt", default="")
+    parser.add_argument("--client-id", default="")
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--reset", action="store_true")
     return parser.parse_args()

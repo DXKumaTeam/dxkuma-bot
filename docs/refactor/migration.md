@@ -4,21 +4,22 @@
 
 ## 表与变换
 
-按冻结清单数据节全量复制；新表结构除这三类变换外与旧库同构：
+按冻结清单数据节全量复制；新表结构除下列变换外与旧库同构：
 
 | 旧 | 新 | 变换 |
 | --- | --- | --- |
 | `identities.platform` / `pending_*.platform` | 同列 | `qq_api` → `qqapi`，`qq_client` 保留；openid_binding 并入 identities（`qqapi`，verified=true），QQ 号经 identities 反查用户，反查不到则建用户 + `qq_client` 弱身份 |
-| `user_configs.lx_personal_token` | 同列 | 旧 Fernet 密文用 `--fernet-key`（旧 `FERNET_KEY`）解密后存明文，失败计数并置空 |
+| `user_configs.lx_personal_token` | 同列 | 旧 Fernet 密文用 `--fernet-key`（旧 `FERNET_KEY`）解密，再用 `--new-fernet-key`（新 `FERNET_KEY`）重加密；失败计数并置空 |
+| `user_configs` 行 | `user_bindings` 行 | 每个用户预置 `status=unbound`；给了 `--client-id` 时按 `ref:sha256(client_id:用户id)` 预生成 `subject_ref`；`legacy_qq_id` 脱敏进 `binding_label` |
 | `gallery_poll.user_hash` / `behavior_logs.user_hash` | 同列 | 旧值按外部标识哈希；按 identities/legacy_qq_id/openid_binding 反查用户后改写为 `hash("user:<内部id>")`，查不到保留旧值并计数 |
 | `gallery_poll` 行 | 同表 | 改写哈希后按 `(item_id, user_hash)` 去重（同一用户两个适配器都投过票会撞新唯一约束），保留 `created_at` 最早一行，计数 `deduped:gallery_poll` |
-| `user_configs.legacy_qq_id` | `user_bindings.binding_label` | 脱敏成 `QQ 11****14`，所有用户预置 `status=unbound` |
+| `groups` / `group_identities` | 同表 | 仅保留有 `qqapi` 群身份的群；OneBot-only 群计数 `groups.onebot_only`，其词锁/图库/机厅数据随群过滤 |
 | `arcade_bindings.group_hash` | `group_id` | 对每个 group_identities.external_id 重算 HMAC 匹配；匹配不到计数跳过 |
 | `arcade_last_actions.group_id/operator_id` | 同名列 | 外部标识反查 groups/identities；任一缺失计数跳过 |
 | `wordle_game_contents.pic_times/aud_times/opc_times` | `pic_count/aud_count/opc_count` | 改名 |
 | `star_actions.before_balance/after_balance` | `before/after` | 改名 |
 
-`--hash-salt` 必须传旧库的 `HASH_SALT`，否则哈希反查全落空。
+`--hash-salt` 必须传旧库的 `HASH_SALT`，否则哈希反查全落空；源库有令牌时两个 Fernet 参数都必填。
 
 ## 安全机制
 
@@ -29,17 +30,33 @@
 
 ## staging 演练（每轮）
 
-1. staging 旧库由生产最新快照恢复；staging 新库执行 `nb orm upgrade`。
+本机 staging 已建：临时集群 `127.0.0.1:55432`（数据 `.tmp/pgdata`，已 gitignore），空库 `staging_old` / `staging_new`（后者已有新 schema）。集群没在跑时先：
+
+```bash
+/c/Program\ Files/PostgreSQL/19/bin/pg_ctl -D .tmp/pgdata -o "-p 55432 -h 127.0.0.1" -l .tmp/pg.log start
+```
+
+快照到位后恢复进 `staging_old`（两者都要求空库）：
+
+```bash
+/c/Program\ Files/PostgreSQL/19/bin/pg_restore -h 127.0.0.1 -p 55432 -U postgres \
+  --no-owner --no-privileges -d staging_old pgdump文件
+# 纯 SQL：psql -h 127.0.0.1 -p 55432 -U postgres -d staging_old -f 快照.sql
+```
+
+1. 每轮前 `--reset` 清空 `staging_new`；旧库由生产最新快照恢复。
 2. 连续两次 dry-run：
 
    ```bash
    uv run python scripts/migrate_legacy.py --source "$OLD" --target "$NEW" \
-     --fernet-key "$OLD_FERNET_KEY" --hash-salt "$OLD_HASH_SALT" --dry-run --reset
+     --fernet-key "$OLD_FERNET_KEY" --new-fernet-key "$FERNET_KEY" \
+     --hash-salt "$OLD_HASH_SALT" --client-id "$LEMONKUMA_CLIENT_ID" \
+     --dry-run --reset
    ```
 
-   两次输出逐表一致（重点：`copied`、`hash.unmatched`、`arcade_* skipped`）。
+   两次输出逐表一致（重点：`copied`、`hash.unmatched`、`arcade_* skipped`、`groups.onebot_only`）。
 3. 第三次正式跑：同命令去掉 `--dry-run`、保留 `--reset`（staging 每轮重来）。
-4. 核对：`copied` 与 `source` 差值只出现在预期跳过项；`deduped:gallery_poll` 每行有解释；`token.decrypt_failed=0`；`hash.unmatched` 为 0 或全部有解释。
+4. 核对：`copied` 与 `source` 差值只出现在预期跳过项；`deduped:gallery_poll` 与 `groups.onebot_only` 每行有解释；`token.decrypt_failed=0`；`hash.unmatched` 为 0 或全部有解释。
 5. 起新 bot，跑绑定/成绩/图库点赞/机厅/猜歌读路径与 `smoke.md` 相关项；确认旧点赞去重、机厅群绑定、词锁仍有效。
 6. 全量通过记一轮；产出一份 `docs/refactor/rehearsal-<date>.md` 记录计数与结论。
 
