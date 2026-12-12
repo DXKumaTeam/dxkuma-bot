@@ -5,7 +5,7 @@
 ## 前置闸门（缺一不可）
 
 - [ ] staging 全量演练 ≥3 次，逐表计数与抽样字段一致
-- [ ] 沙箱 smoke 20 项全绿（list 见 `smoke.md`）
+- [ ] 沙箱 smoke 全表（26 项）全绿（list 见 `smoke.md`）
 - [ ] `freeze/2026-12-10` bundle 已上传私有对象存储，SHA256 已记录并复核
 - [ ] 新 bot 镜像、renderer 镜像、模板仓版本已固定并预拉取
 - [ ] 生产 appid 凭证与 Lemonkuma client 凭证就位
