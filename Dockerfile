@@ -9,7 +9,12 @@ WORKDIR /app
 
 COPY pyproject.toml uv.lock* ./
 COPY README.md ./
-RUN uv sync --frozen --no-dev --no-install-project || uv sync --no-dev --no-install-project
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends git \
+    && (uv sync --frozen --no-dev --no-install-project || uv sync --no-dev --no-install-project) \
+    && apt-get purge -y git \
+    && apt-get autoremove -y \
+    && rm -rf /var/lib/apt/lists/*
 
 COPY . .
 
