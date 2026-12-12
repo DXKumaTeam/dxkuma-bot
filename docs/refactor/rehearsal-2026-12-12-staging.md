@@ -29,6 +29,15 @@
 3. `arcade_bindings` 仅 2/137 匹配：多数绑定指向已不存在的 OneBot 群号哈希，`arcade_bindings.unmatched=135`；`arcade_last_actions` 84→2。这些绑定迁移后本就无法被新机器人使用，跳过符合预期。
 4. gallery_messages 149/774：625 条属于 OneBot-only 群；其点赞行仍保留（poll 无 group 外键），不影响保留内容。
 
+## 读路径抽查（未起 bot）
+
+对 `staging_new` 直接执行新 bot 读路径 SQL，全部命中：
+
+- `identities` 平台已归一为 `qqapi`/`qq_client`，`qqapi` 反查用户可用。
+- `user_bindings` 7807 条全部有 `subject_ref`。
+- 图库去重查询 `count(distinct user_hash)` 正常；机厅 2 条绑定都能 join 到群；7 局猜歌都能 join 到群。
+- 不存在没有 `qqapi` 身份的群。
+
 ## 结论
 
 脚本在真实规模与真实脏数据上三轮稳定，计数、重加密、群过滤、序列回填可复现。剩余动作：起 staging 新 bot 做读路径与 `smoke.md` 相关项验证；本记录通过后更新 issue/冻结清单。
